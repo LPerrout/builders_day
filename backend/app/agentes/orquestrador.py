@@ -136,7 +136,6 @@ class Orquestrador:
         self.esperar = esperar  # bloqueante, roda numa thread antes do laço (ex.: GTFS carregado)
         self.fonte_estado = fonte_estado or registro_fontes.fonte("sentinela")
         self.ferramentas: Any = None  # Ferramentas da Sentinela, para o agente do passageiro
-        self.planejador: Any = None  # Planejador (PLANEJADOR_ATIVO): recebe as mesmas passagens
         self.passagens_total = 0
         self._primeira_passagem: datetime | None = None
 
@@ -151,11 +150,6 @@ class Orquestrador:
         if novas is None:
             novas = self.fonte.novas_ate(agora)
         self.sentinela.alimentar(novas)
-        if self.planejador is not None:
-            try:
-                self.planejador.alimentar(novas)
-            except Exception:  # noqa: BLE001 - o Planejador nunca derruba a Sentinela
-                log.exception("planejador: falha ao alimentar")
         self.passagens_total += len(novas)
         self.stats.ciclos += 1
         if novas and self._primeira_passagem is None:
@@ -373,30 +367,6 @@ def _rotulo(arquivos: list[Path]) -> str:
     return f"sábados {lista} (10h–11h30)"
 
 
-def _montar_planejador(estado: Any, agora: Callable[[], datetime], ao_vivo: bool) -> Any:
-    """Planejador com a programação do GTFS. Ao vivo, os veículos ativos vêm da frota (posição nos últimos
-    15 min); no replay, das passagens."""
-    from collections import Counter
-
-    from ..nucleo.gtfs import gtfs
-    from .planejador import JANELA_ATIVOS_MIN, Planejador
-
-    contar = None
-    if ao_vivo:
-        from ..nucleo.frota_ao_vivo import frota
-
-        def contar(_agora: datetime) -> dict[tuple[str, str], int]:
-            limite = time.time() - JANELA_ATIVOS_MIN * 60
-            n: Counter[tuple[str, str]] = Counter()
-            for _vid, meta, rastro in frota.instantaneo():
-                tracado = gtfs.tracados.get(meta.get("shape_id") or "")
-                if tracado and meta.get("linha") and rastro[-1].t >= limite:
-                    n[(meta["linha"], tracado.destino)] += 1
-            return n
-
-    return Planejador(programacao=gtfs, casos=estado.repositorio.todos_os_casos, agora=agora, contar_ativos=contar)
-
-
 def montar(estado: Any, cfg: Any, pasta: Path | None = None) -> Orquestrador | None:
     """Monta o orquestrador. Fonte: `SENTINELA_FONTE` (ao_vivo | replay); sem ela, ao vivo se `FONTES_AO_VIVO`.
 
@@ -487,8 +457,6 @@ def montar(estado: Any, cfg: Any, pasta: Path | None = None) -> Orquestrador | N
         **extras,
     )
     o.ferramentas = ferr  # o agente do passageiro reusa `alternativas`
-    if getattr(cfg, "planejador_ativo", False):
-        o.planejador = estado.planejador = _montar_planejador(estado, agora, ao_vivo=modo == "ao_vivo")
     fonte_estado.ok(f"{descricao}: normal aprendido nos {rotulo}")
     log.info("orquestrador montado: %s, normal dos %s", descricao, rotulo)
     return o

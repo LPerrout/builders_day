@@ -58,9 +58,6 @@ class Config:
     # PostgreSQL (Railway: plugin Postgres, variável DATABASE_URL). Sem ela, tudo fica só em memória.
     database_url: str = field(default_factory=lambda: os.getenv("DATABASE_URL", "").strip())
 
-    # Planejador (diagnóstico do dia por linha, sugestões de oferta). Desligado até funcionar de ponta a ponta.
-    planejador_ativo: bool = field(default_factory=lambda: _bool("PLANEJADOR_ATIVO", False))
-
     cors_origins: list[str] = field(default_factory=lambda: _lista("CORS_ORIGINS", "http://localhost:3000"))
 
     # Modelo de cada agente, via OpenRouter: "openrouter:<fornecedor>/<modelo>". Trocar é só mudar a variável.

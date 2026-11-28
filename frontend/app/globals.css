@@ -437,20 +437,3 @@ a.botao { text-decoration: none; }
   .funil li { grid-template-columns: minmax(0, 1fr) 48px; }
   .funil-barra { grid-column: 1 / -1; grid-row: 2; }
 }
-
-/* Planejamento */
-.cartao-corpo.tabela-rolavel:has(> table.planejamento) { max-height: 70vh; }
-.historico.planejamento tr.clicavel { cursor: pointer; }
-.historico.planejamento tr.clicavel:hover td { background: var(--superficie-2); }
-.historico.planejamento tr.detalhe td { background: var(--superficie-2); }
-.historico.planejamento td:nth-child(2) { white-space: normal; font-weight: 400; }
-.historico.planejamento td:first-child { font-weight: 700; color: var(--texto); }
-.historico.planejamento .acoes { display: flex; gap: 6px; flex-wrap: wrap; }
-.historico.planejamento { min-width: 1080px; table-layout: fixed; }
-.historico.planejamento th:nth-child(1) { width: 64px; }
-.historico.planejamento th:nth-child(2) { width: 140px; }
-.historico.planejamento th:nth-child(3) { width: 150px; }
-.historico.planejamento th:nth-child(4) { width: 150px; }
-.historico.planejamento th:nth-child(5) { width: 120px; }
-.historico.planejamento th:nth-child(6) { width: 80px; }
-.historico.planejamento th:nth-child(8) { width: 180px; }

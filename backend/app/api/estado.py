@@ -18,4 +18,3 @@ previsao: ProvedorPrevisao = PrevisaoAoVivo(config.linhas_destaque) if config.fo
 banco = None  # servicos.banco.Banco quando há DATABASE_URL
 historico_metricas = HistoricoMetricas()  # uma foto por minuto (com banco, recarregada no início)
 orquestrador = None  # preenchido no main.py com MOCK=false: Sentinela + agentes em segundo plano
-planejador = None  # agentes.planejador.Planejador, com PLANEJADOR_ATIVO=true (alimentado pelo orquestrador)

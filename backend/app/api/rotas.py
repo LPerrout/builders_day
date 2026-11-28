@@ -24,7 +24,6 @@ from ..dominio.modelos import (
     Relogio,
     StatusCaso,
 )
-from ..dominio.planejamento import DecisaoPlanejamentoEntrada, DiagnosticoLinha, Planejamento
 from ..entregas.csv_organizacao import decisoes_csv, eventos_csv
 from ..nucleo.chuva import chuva
 from ..nucleo.fontes import registro_fontes
@@ -200,35 +199,6 @@ def get_painel(horas: int = 6) -> dict:
         estado.banco,
         max(1, min(horas, 24)),
     )
-
-
-@operador.get("/planejamento", response_model=Planejamento)
-def get_planejamento() -> Planejamento:
-    """Diagnóstico do dia por linha/sentido com sugestão de oferta (cache de ~2 min). Flag PLANEJADOR_ATIVO."""
-    if not config.planejador_ativo or estado.planejador is None:
-        raise HTTPException(404, "Planejador desligado (PLANEJADOR_ATIVO=false ou sem orquestrador).")
-    return estado.planejador.diagnostico()
-
-
-@operador.post("/planejamento/{linha}/{sentido}/decisao", response_model=DiagnosticoLinha)
-def post_decisao_planejamento(
-    linha: str, sentido: str, entrada: DecisaoPlanejamentoEntrada, op: Operador = Depends(operador_logado)
-) -> DiagnosticoLinha:
-    """Aceitar ou descartar a sugestão da linha/sentido. `sentido` é o destino (URL-encoded); "-" = sem sentido."""
-    from ..agentes.planejador import DecisaoPlanejamentoInvalida, DiagnosticoNaoEncontrado
-
-    if not config.planejador_ativo or estado.planejador is None:
-        raise HTTPException(404, "Planejador desligado (PLANEJADOR_ATIVO=false ou sem orquestrador).")
-    try:
-        d = estado.planejador.registrar_decisao(
-            linha, "" if sentido == "-" else sentido, entrada.decisao, op.nome, estado.relogio.agora(), entrada.motivo
-        )
-    except DiagnosticoNaoEncontrado as e:
-        raise HTTPException(404, str(e)) from None
-    except DecisaoPlanejamentoInvalida as e:
-        raise HTTPException(409, str(e)) from None
-    estado.eventos.publicar("planejamento", {"linha": d.linha, "sentido": d.sentido, "status": d.status.value})
-    return d
 
 
 @operador.get("/manual", response_model=list[RegraManual])

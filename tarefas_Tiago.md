@@ -4,66 +4,6 @@ Controle pessoal. Marcar `[x]` quando pronto. Branch: `Tiago`. **Sem commit auto
 
 Legenda: ✅ feito · 🔧 em andamento · ⏳ depende de outra pessoa
 
-## ▶ Planejador: diagnóstico do dia por linha (prazo rígido 17h10)
-
-Fonte: `TIAGO_PLANEJADOR.md`. Sugestões de **oferta** para a SMTR por linha/sentido, com evidência e aprovação humana. O que não funcionar de ponta a ponta até 17h10 fica atrás de `PLANEJADOR_ATIVO=false` e vira próximo passo no pitch. **Branch própria** (ajustes em paralelo na `main`), commits pequenos, só juntar com testes passando.
-
-Regras de conteúdo (banca):
-- **Oferta, nunca demanda** (sem bilhetagem/Jaé). Proibido "sobreservida para a demanda", "lotada". Permitido: "mais ônibus que o programado", "intervalo real acima do programado", "comboios frequentes".
-- **Todo número vem do código**; o LLM só redige.
-- **Mostrar a base** ("baseado em 2h40 de hoje, 1.240 passagens"). Abaixo do mínimo → "dados insuficientes", sem recomendação.
-- **Nada fixo no código**: tudo sai dos dados do dia.
-
-### 1 · Indicadores + classificação + `GET /planejamento` (até ~16h55) ✅ pronto, **falta o commit (Tiago)**
-- [x] Branch `planejador` a partir da `origin/main` (`tiago/planejador` não dá: no Windows colide com a branch `Tiago`)
-- [x] `backend/app/agentes/planejador.py` (novo) + contrato em `backend/app/dominio/planejamento.py` (novo, fora do `modelos.py` para não conflitar com a `main`)
-- [x] Acumulador do dia: a Sentinela só guarda 8 passagens por ponto, então o Planejador recebe as mesmas passagens no `ciclo()` do orquestrador (arrays compactos, ~12 bytes por passagem, zera na virada do dia). Erro nele nunca derruba a Sentinela
-- [x] Indicadores por linha/sentido (sentido = destino, como nos casos):
-  - [x] `casos_hoje` por tipo (buraco, comboio, atraso), só de hoje (dia do Rio), do repositório
-  - [x] `intervalo_real_mediano_min`: mediana dos intervalos entre ônibus diferentes nos pontos (mostra a regularidade)
-  - [x] **`intervalo_real_medio_min` (novo, é o que entra na razão):** minutos ÷ ônibus no ponto típico (P75 do traçado). No replay de 21/11 a mediana enganava: com 1h30 de dados só cabem os intervalos curtos (798: mediana 16 min, real ~36, programado 30). Com a mediana saíam 53 `excesso_oferta` falsos; com o médio, 0
-  - [x] `intervalo_programado_min`: `gtfs.intervalo_programado(shape, início, fim)` = minutos da janela ÷ viagens programadas (`frequencies.txt` + `calendar.txt` + `calendar_dates.txt`; hoje é sábado → `S_REG`; horários > 24h tratados)
-  - [x] `razao_intervalo` = médio ÷ programado, e `razao_ultima_hora` (para o "sustentado")
-  - [x] `veiculos_ativos`: ao vivo, frota com posição nos últimos 15 min; no replay, passagens dos últimos 15 min
-  - [x] Base: `minutos_observados`, `n_passagens`, `n_intervalos` e o texto "baseado em 1h29 de hoje, 1.257 passagens"
-- [x] Mínimo: ≥ 60 min, ≥ 30 intervalos **e janela ≥ 4 intervalos programados** (novo: linha de 30 min com 1h30 tem 3 ônibus por ponto); sem programação no GTFS também é `dados_insuficientes`
-- [x] Classificação na ordem e com os textos do documento. Ajuste: `ok` só diz "Dentro do programado" com razão entre 0,6 e 1,5; fora disso (ex.: 249 com razão 4,9 e 0 buracos) diz "Sem sugestão: intervalo real X min contra Y programados, N buracos e M comboios hoje. Acompanhar"
-- [x] `GET /planejamento` (operador logado): indicadores, classe, sugestão, base, status `pendente`, `encaminhar_para="estrategista"` na regulação, até 3 ids de casos (buraco primeiro no reforço, comboio primeiro na regulação). Ordem: classe, depois mais casos, depois maior razão
-- [x] Cache de 2 min; a conta roda fora do lock (só copia os arrays)
-- [x] Flag `PLANEJADOR_ATIVO` (padrão `false`; desligada → 404). Só alimenta com a flag ligada
-- [x] 15 testes (`tests/test_planejador.py`): uma classe de cada, `regulacao` não vira `reforco`, excesso não sustentado, janela curta, GTFS por dia da semana e exceção, ponta a ponta, veículos ativos, cache e virada do dia, rota desligada. **135 passando**, ruff ok
-- [x] Replay de 21/11 com GTFS real (1h39, 71 mil passagens, 321 casos da Sentinela): 9 `regulacao`, 87 `ok`, 445 `dados_insuficientes` (janela curta), 0 `reforco` e 0 `excesso_oferta`. Ex.: **629 → Saens Peña, regulação**: 10 comboios, intervalo real 6,4 min (mediana) contra 7,7 programados, razão 0,95, 17 veículos, 1.257 passagens. Ao vivo, com o dia inteiro, deve sair menos `dados_insuficientes`
-- [ ] Ligar `PLANEJADOR_ATIVO=true` local com GPS real e ver o `GET /planejamento` (não testei ao vivo, só no replay)
-
-### 2 · Aprovação humana (5 min) ✅ pronto, **falta o commit (Tiago)**
-- [x] Toda sugestão nasce `pendente`
-- [x] `POST /planejamento/{linha}/{sentido}/decisao` → `{decisao: "aceitar"|"descartar", motivo?}` (motivo até 120 caracteres), com o nome do operador logado e o horário do relógio da central. Devolve a linha com `status` (`aceita`/`descartada`) e `decisao`
-  - [x] `sentido` é o destino com URL-encode (nenhum destino do GTFS tem "/"); `-` = sem sentido
-  - [x] 404: sem diagnóstico hoje ou flag desligada · 409: já decidida, ou `dados_insuficientes` (sem sugestão) · 422: decisão inválida · 401: sem login
-  - [x] A decisão guarda a classe e o texto da sugestão. Só vale enquanto a linha estiver na mesma classe: se ela mudar (ex.: deixa de ser reforço), a nova sugestão volta a `pendente` e a decisão antiga fica no registro (`planejador.decisoes`)
-  - [x] Publica o evento `planejamento` no `/stream`
-  - [x] 4 testes novos (aceitar, descartar com motivo e erros, troca de classe, rota de ponta a ponta com a flag ligada); **139 passando**, ruff ok
-  - [ ] As decisões ficam só em memória e zeram na virada do dia (não vão para o Postgres nem para o `decisoes.csv`)
-
-### 3 · Tela mínima ✅ pronta, **falta o commit (Tiago)** (fiz simples, sem combinar com o Luiz)
-- [x] Aba **Planejamento** ao lado de Registro e Métricas (`components/layout/AbasOperador.tsx`). Só aparece se `GET /planejamento` não der 404: a flag do backend esconde a aba também, sem variável no frontend
-- [x] `frontend/app/planejamento/page.tsx` (nova) + tipos em `lib/tipos.ts` + `api.planejamento()` / `api.decidirPlanejamento()` em `lib/api.ts` + evento `planejamento` no SSE
-- [x] Topo: "Diagnóstico do dia · baseado em Xh de dados de hoje (N passagens) · sugestões sobre oferta (sem dados de demanda)", a contagem por classe e a ressalva do GPS sem traçado
-- [x] Tabela: linha · sentido · classe (etiqueta: reforço vermelho, regulação laranja, excesso azul, sem ação verde) · intervalo real médio × programado (razão e mediana embaixo) · casos hoje · veículos ativos · sugestão + base · Aceitar/Descartar (o descarte pede o motivo, que é opcional). Por padrão só as linhas com sugestão; caixa "Mostrar todas as linhas"
-- [x] Clique na linha → casos que sustentam a sugestão, com link `/?caso=ID` (a Fila abre o caso pelo `?caso=`, mudança de 2 linhas no `useCentral.ts` do Luiz)
-- [x] Typecheck e `next build` ok. Testado no navegador com o backend local (replay 21/11, `PLANEJADOR_ATIVO=true`): aba aparece, topo, filtro, clique e links ok
-
-### 4 · Agente redator (só se o resto estiver pronto até ~16h55)
-- [ ] `rodar_agente()` com o Haiku; entrada = indicadores + 2–3 ids de casos da linha
-- [ ] Saída: 2 frases de planejador citando números e ids dos casos
-- [ ] Validação em código: número que não está nos indicadores → descarta e usa o texto da regra
-- [ ] Teste: validação rejeita número inventado
-
-### 5 · Fechamento (17h10)
-- [ ] `pytest -q`, `ruff check .` e build do frontend passando
-- [ ] Juntar na `main`; funcionou de ponta a ponta no deploy → `PLANEJADOR_ATIVO=true`, senão fica `false`
-- [ ] Mandar 2 ou 3 diagnósticos reais de hoje (linha, classe, números) para o README e o pitch
-
 ## ▶ Próximos passos (a partir de 14h30 · feature freeze 15h45 · entrega 17h00)
 
 Fonte: `TIAGO_PROXIMOS_PASSOS.md`. As peças estão prontas; **falta ligar e pôr no ar**. Hoje nada dos agentes aparece no deploy: a central ainda roda com `MOCK=true`.
@@ -129,8 +69,7 @@ Situação conferida às 14h30:
   - [x] Teste real com o Haiku (previsão falsa): 4 de 4 certas, ~5 s e US$ 0,0006 por resposta. Sem ponto pediu localização; com ponto deu aviso e depois a faixa; com localização achou o ponto certo; com a 999 disse que não encontrou
   - [x] **Bot do Telegram** (`backend/app/bot_telegram.py`, @oondabot): roda dentro do backend, liga sozinho no `main.py` quando há `TELEGRAM_BOT_TOKEN`. Long polling com `httpx` (sem dependência nova, sem webhook). `/start` com botão "📍 Mandar minha localização"; localização guardada 30 min por chat; últimas 6 mensagens por chat; "digitando…"; erro numa mensagem não derruba o bot; 409 (outro processo com o mesmo token) espera 30 s
   - [x] Token em `backend/.env` (ignorado) e `TELEGRAM_BOT_TOKEN=` no `.env.example`; testes zeram o token no `conftest.py`. `getMe` real ok. 7 testes (`tests/test_bot_telegram.py`); **120 no total**
-  - [x] Bot ligado no backend local com GPS real (15h49): `getMe` ok, laço de mensagens rodando; logs do app agora aparecem no console (só loggers `onda`/`app`; `httpx` em WARNING porque a URL leva o token)
-  - [ ] Conversar com o @oondabot (ninguém testou ainda: o backend local ficou 30 min no ar e foi desligado), depois cadastrar `TELEGRAM_BOT_TOKEN` no Railway. **Só um processo por token**: com o Railway ligado, não rodar o backend local com o mesmo token
+  - [ ] Testar conversando com o @oondabot (backend local), depois cadastrar `TELEGRAM_BOT_TOKEN` no Railway. **Só um processo por token**: com o Railway ligado, não rodar o backend local com o mesmo token
 
 ### 🔴 Bloqueado
 - [ ] **7 · `MOCK=false` no deploy (até 15h30)** ⏳ orquestrador + backend do Luiz no Railway + `OPENROUTER_API_KEY` no Railway. Conferir: logs do laço, casos avançando na central publicada e custo no OpenRouter depois de 10 min.
