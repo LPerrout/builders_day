@@ -11,6 +11,8 @@ import type {
   MapaPonto,
   Metricas,
   PainelMetricas,
+  Planejamento,
+  DiagnosticoLinha,
   NivelAviso,
   Previsao,
   RegistroDecisao,
@@ -79,6 +81,13 @@ export const api = {
   metricas: () => req<Metricas>("/metricas", op),
   painel: (horas = 6) => req<PainelMetricas>(`/metricas/painel?horas=${horas}`, op),
   cidade: () => req<Cidade>("/cidade", op),
+  planejamento: () => req<Planejamento>("/planejamento", op),
+  decidirPlanejamento: (linha: string, sentido: string, decisao: "aceitar" | "descartar", motivo?: string) =>
+    req<DiagnosticoLinha>(`/planejamento/${encodeURIComponent(linha)}/${encodeURIComponent(sentido || "-")}/decisao`, {
+      ...op,
+      method: "POST",
+      body: JSON.stringify({ decisao, motivo: motivo || null }),
+    }),
   mapaLinha: (linha: string, stop_id?: string | null) =>
     req<MapaLinha>(`/linhas/${encodeURIComponent(linha)}/mapa${stop_id ? `?stop_id=${encodeURIComponent(stop_id)}` : ""}`, op),
 
@@ -110,5 +119,6 @@ export function assinarEventos(onEvento: (tipo: string, dados: unknown) => void)
   };
   es.addEventListener("caso", repassa("caso"));
   es.addEventListener("aviso", repassa("aviso"));
+  es.addEventListener("planejamento", repassa("planejamento"));
   return () => es.close();
 }

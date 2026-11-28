@@ -47,6 +47,8 @@ export function useCentral() {
       return;
     }
     setAutorizado(true);
+    const pedido = new URLSearchParams(window.location.search).get("caso"); // link do Planejamento: /?caso=AV-0012
+    if (pedido) setSelecionado(pedido);
     recarregar();
     const carregarCidade = () => {
       api.cidade().then(setCidade).catch(() => undefined);

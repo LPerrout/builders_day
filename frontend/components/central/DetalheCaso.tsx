@@ -83,8 +83,8 @@ export function DetalheCaso({ caso, onDecidido }: { caso: CasoDetalhe; onDecidid
             <div className="numero">
               <span>Confiança da revisão</span>
               <b>
-                <span className={`nivel-conf ${nivel.nivel}`}>{nivel.rotulo}</span>{" "}
-                <small className="terciario">{nivel.detalhe}</small>
+                <span className={`nivel-conf ${nivel.nivel}`}>{nivel.rotulo}</span>
+                <small className="terciario nivel-detalhe">{nivel.detalhe}</small>
               </b>
             </div>
           ) : (

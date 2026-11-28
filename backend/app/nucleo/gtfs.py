@@ -20,10 +20,13 @@ import urllib.request
 import zipfile
 from array import array
 from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta, timezone
 
 from .fontes import registro_fontes
 
 log = logging.getLogger(__name__)
+
+RIO = timezone(timedelta(hours=-3))  # sem horário de verão desde 2019
 
 URL_GTFS = "https://dados.mobilidade.rio/gtfs/schedule"
 PASTA = os.getenv("PASTA_DADOS", os.path.join(os.path.dirname(__file__), "..", "..", "dados"))
@@ -93,6 +96,10 @@ class GTFS:
         self.por_linha: dict[str, list[str]] = {}  # linha (route_short_name) -> shape_ids
         self.por_rota_sentido: dict[tuple[str, str], str] = {}  # (route_id, direction_id) -> shape_id
         self.linha_da_rota: dict[str, str] = {}  # route_id -> linha
+        # frequencies.txt por traçado: (service_id, início s, fim s, headway s). Horas podem passar de 24h.
+        self.frequencias: dict[str, list[tuple[str, int, int, int]]] = {}
+        self._calendario: dict[str, tuple[set[int], str, str]] = {}  # service_id -> (dias da semana, início, fim)
+        self._excecoes: dict[str, dict[str, int]] = {}  # AAAAMMDD -> service_id -> 1 (inclui) | 2 (tira)
 
     def carrega_em_segundo_plano(self) -> None:
         threading.Thread(target=self._carrega, name="gtfs", daemon=True).start()
@@ -107,8 +114,11 @@ class GTFS:
                 self.linha_da_rota = {k: r.get("route_short_name", "") for k, r in rotas.items()}
                 viagem_modelo: dict[str, str] = {}
                 info: dict[str, dict] = {}
+                viagens: dict[str, tuple[str, str]] = {}  # trip_id -> (shape_id, service_id)
                 for t in _linhas(z, "trips.txt"):
                     s = t.get("shape_id")
+                    if s:
+                        viagens[t["trip_id"]] = (s, t.get("service_id", ""))
                     if not s or s in info:
                         continue
                     rota = rotas.get(t["route_id"], {})
@@ -135,6 +145,7 @@ class GTFS:
                     s = viagem_modelo.get(st["trip_id"])
                     if s:
                         seq.setdefault(s, []).append((int(st["stop_sequence"]), st["stop_id"]))
+                self._carregar_programacao(z, viagens)
 
             for s, meta in info.items():
                 if s not in pontos:
@@ -162,6 +173,67 @@ class GTFS:
 
     def tracados_da_linha(self, linha: str) -> list[Tracado]:
         return [self.tracados[s] for s in self.por_linha.get(linha, []) if s in self.tracados]
+
+    # ------------------------------------------------------------------ programação (Planejador)
+
+    def _carregar_programacao(self, z: zipfile.ZipFile, viagens: dict[str, tuple[str, str]]) -> None:
+        nomes = set(z.namelist())
+        if "frequencies.txt" in nomes:
+            for f in _linhas(z, "frequencies.txt"):
+                v = viagens.get(f["trip_id"])
+                if v and f.get("headway_secs"):
+                    hw = int(f["headway_secs"])
+                    if hw > 0:
+                        self.frequencias.setdefault(v[0], []).append(
+                            (v[1], _segundos(f["start_time"]), _segundos(f["end_time"]), hw)
+                        )
+        if "calendar.txt" in nomes:
+            dias = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+            for c in _linhas(z, "calendar.txt"):
+                semana = {i for i, d in enumerate(dias) if c.get(d) == "1"}
+                self._calendario[c["service_id"]] = (semana, c.get("start_date", ""), c.get("end_date", ""))
+        if "calendar_dates.txt" in nomes:
+            for c in _linhas(z, "calendar_dates.txt"):
+                self._excecoes.setdefault(c["date"], {})[c["service_id"]] = int(c["exception_type"])
+
+    def servicos_do_dia(self, dia: date) -> set[str]:
+        """service_ids que rodam no dia (calendar.txt + exceções de calendar_dates.txt)."""
+        txt = dia.strftime("%Y%m%d")
+        ativos = {
+            s for s, (semana, ini, fim) in self._calendario.items() if dia.weekday() in semana and ini <= txt <= fim
+        }
+        for s, tipo in self._excecoes.get(txt, {}).items():
+            if tipo == 1:
+                ativos.add(s)
+            else:
+                ativos.discard(s)
+        return ativos
+
+    def intervalo_programado(self, shape_id: str, inicio: datetime, fim: datetime) -> float | None:
+        """Intervalo programado médio (min) no traçado entre `inicio` e `fim`: minutos da janela ÷ viagens
+        programadas nela (frequencies.txt do dia). None se o traçado não tem programação na janela."""
+        faixas = self.frequencias.get(shape_id)
+        janela_s = (fim - inicio).total_seconds()
+        if not faixas or janela_s <= 0:
+            return None
+        t0, t1 = inicio.timestamp(), fim.timestamp()
+        viagens = 0.0
+        dia = inicio.astimezone(RIO).date() - timedelta(days=1)  # a operação de ontem passa da meia-noite (25:00)
+        while dia <= fim.astimezone(RIO).date():
+            servicos = self.servicos_do_dia(dia)
+            base = datetime(dia.year, dia.month, dia.day, tzinfo=RIO).timestamp()
+            for servico, ini, fim_s, hw in faixas:
+                if servico in servicos:
+                    a, b = max(base + ini, t0), min(base + fim_s, t1)
+                    if b > a:
+                        viagens += (b - a) / hw
+            dia += timedelta(days=1)
+        return janela_s / 60 / viagens if viagens > 0 else None
+
+
+def _segundos(hhmmss: str) -> int:
+    h, m, s = (int(x) for x in hhmmss.split(":"))
+    return h * 3600 + m * 60 + s
 
 
 gtfs = GTFS()
