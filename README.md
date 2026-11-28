@@ -19,7 +19,7 @@ _(Daniel: quem tem a dor, como resolve hoje, quanto custa.)_ A SMTR sabe onde ca
 Uma aplicação web com duas telas no mesmo deploy:
 
 - **Métricas** (`/metricas`): carga do operador, concordância IA × operador, custo da IA, séries no tempo (1 h, 6 h, 24 h), funil do GPS ao passageiro, desempenho por agente e por operador, linhas com mais casos.
-- **Central do operador** (`/`): fila de casos já investigados e contestados, dossiê com provas, parecer do Crítico, decisão aceitar / ajustar / rejeitar, rastro de cada agente, carga do operador e concordância IA × operador.
+- **Central do operador** (`/`): fila com opção de agrupar por linha e alerta sonoro para caso novo de prioridade alta (o título da aba mostra quantos casos esperam você); fila de casos já investigados e contestados, dossiê com provas, parecer do Crítico, decisão aceitar / ajustar / rejeitar, rastro de cada agente, carga do operador e concordância IA × operador.
 - **App do passageiro** (`/passageiro`): escolhe linha e ponto, vê a chegada com faixa de incerteza (gráfico de 20 pontos) e os avisos aprovados pelo operador.
 
 ## Como testar (jurado)
@@ -68,6 +68,9 @@ App do passageiro ◄────────── aviso aprovado ────�
 - **Modelo diferente na triagem:** o Crítico é de outro fornecedor e outro modelo. Cada linha de `decisoes.csv` registra o modelo usado.
 - **Sem dependência de fornecedor** (pedido do edital): o modelo de cada agente é uma variável de ambiente (`INVESTIGADOR_MODEL`, `CRITICO_MODEL`, …).
 - **Histórico no PostgreSQL:** casos (estado atual + documento completo), cada mudança de status, cada passo dos agentes, decisões do operador com a recomendação da IA na hora, avisos publicados, regras do Aprendiz e uma foto das métricas por minuto. Tabelas de histórico só recebem inserções; visões prontas para a equipe de plataforma (`vw_casos_por_hora`, `vw_concordancia_ia_operador`, `vw_custo_por_agente`, `vw_linhas_mais_afetadas`). Esquema em [backend/app/servicos/schema.sql](backend/app/servicos/schema.sql). Se o processo reinicia, tudo volta do banco e a numeração dos casos continua.
+- **GPS gravado e "não ver o futuro":** cada leitura da frota ao vivo é gravada em `gps_gravado` com `recebido_em` e `minuto_recebido` (o equivalente ao `minuto_utc` do acervo). Uma função única, [backend/app/nucleo/disponibilidade.py](backend/app/nucleo/disponibilidade.py), aplica a regra da organização: no instante T só vale registro com `datetime < T` e recebido num minuto anterior ao de T.
+- **Ao vivo é ao vivo:** o sistema se recusa a rodar a Sentinela sobre dados gravados com a central em modo ao vivo (casos de outro dia nunca aparecem com o selo AO VIVO). Replay só com `MODO=replay`, que mostra o selo REPLAY e o horário simulado. Cards e detalhes mostram sempre a data junto da hora.
+- **Avisos com validade:** um aviso sai do app do passageiro quando a condição termina ou após 60 min (continua no registro).
 - **Quando chamar o humano:** aviso ativo, confiança abaixo de 0,85, Crítico em desacordo ou prova não verificada. Meta de carga: no máximo 6 casos/h por operador (referência EEMUA 191).
 
 ### Modelos por agente
@@ -81,7 +84,9 @@ App do passageiro ◄────────── aviso aprovado ────�
 
 ### Como a IA foi usada para construir
 
-_(preencher: ferramentas de IA usadas no desenvolvimento e em quê.)_
+- **Claude Code (Anthropic)**, no terminal e no VS Code, como par de programação: integração das branches dos agentes, correção de testes, persistência no PostgreSQL, tela de métricas, gravação do GPS, regra de "não ver o futuro", responsividade e a configuração do deploy (Vercel + Railway). Todo código gerado passou por testes automatizados (pytest, typecheck e build) antes de entrar na `main`.
+- A IA **dentro do produto** está descrita acima (Investigador, Crítico, Aprendiz e o agente do passageiro); a política de risco que decide quando chamar o humano é código, não IA, de propósito.
+- _(time: completar com as outras ferramentas usadas por cada integrante.)_
 
 ## Estrutura
 

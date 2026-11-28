@@ -160,3 +160,25 @@ def test_expiracao_do_aviso_e_decisao_sobrevivem_ao_reinicio(url):
     assert aviso.expirado_em == AGORA + timedelta(minutes=20)
     assert novo_repo.avisos_ativos(agora=AGORA + timedelta(minutes=21)) == []
     assert novo_repo.obter_caso(caso.id).decisao.operador == "daniel"
+
+
+def test_gps_gravado_respeita_a_regra_de_nao_ver_o_futuro(url):
+    from datetime import UTC, datetime
+
+    banco = Banco(url, Repositorio(), agora=lambda: AGORA)
+    banco.preparar()
+    t = datetime(2026, 11, 28, 16, 20, 30, tzinfo=UTC)
+    m = lambda h, mi, s: datetime(2026, 11, 28, h, mi, s, tzinfo=UTC)  # noqa: E731
+    banco.gravar_gps(
+        [
+            ("its", "V1", "483", None, -22.9, -43.2, 20.0, m(16, 18, 10), m(16, 19, 5)),  # disponível
+            ("its", "V1", "483", None, -22.8, -43.1, 22.0, m(16, 19, 40), m(16, 20, 2)),  # recebido no minuto de t
+            ("its", "V2", "483", None, -22.7, -43.0, None, m(16, 20, 40), m(16, 19, 59)),  # futuro
+            ("gtfs_rt", "V3", "629", None, -22.6, -43.0, None, m(16, 17, 0), m(16, 17, 30)),
+        ]
+    )
+    assert _consulta(url, "SELECT count(*) FROM gps_gravado")[0][0] == 4
+    vistos = {r["id_veiculo"]: r for r in banco.registros_disponiveis(t)}
+    assert set(vistos) == {"V1", "V3"}
+    assert vistos["V1"]["lat"] == -22.9  # a posição mais nova de V1 ainda não tinha chegado em t
+    assert [r["id_veiculo"] for r in banco.registros_disponiveis(t, linha="629")] == ["V3"]

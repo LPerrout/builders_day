@@ -246,3 +246,18 @@ def test_montar_ao_vivo_usa_relogio_real_e_ids_av(monkeypatch):
     assert o is not None and o.relogio_replay is None and o.aquecimento_min == orq.AQUECIMENTO_MIN
     assert o.gerente.prefixo_id == "AV" and type(o.fonte).__name__ == "FonteAoVivo"
     assert o.ferramentas is not None
+
+
+def test_replay_com_a_central_ao_vivo_nao_liga(monkeypatch):
+    """Casos de 21/11 nunca aparecem com o selo AO VIVO (regulamento: gravado como se fosse agora desclassifica)."""
+    monkeypatch.setenv("SENTINELA_FONTE", "replay")
+    estado = SimpleNamespace(relogio=None, repositorio=Repositorio(), eventos=Canal())
+    cfg = SimpleNamespace(
+        modo="ao_vivo",
+        replay_inicio=AGORA,
+        investigador_model="openrouter:anthropic/falso",
+        critico_model="openrouter:openai/falso",
+        critico_fallback="openrouter:google/falso",
+        aprendiz_model="openrouter:anthropic/falso",
+    )
+    assert montar(estado, cfg) is None

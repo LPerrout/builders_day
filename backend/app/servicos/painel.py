@@ -149,5 +149,6 @@ def montar_painel(
             "ok": bool(banco and banco.ok),
             "erro": banco.ultimo_erro if banco else None,
             "gravacoes": banco.gravacoes if banco else 0,
+            "gps_gravados": banco.gps_gravados if banco else 0,
         },
     }

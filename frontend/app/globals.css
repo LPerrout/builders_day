@@ -441,3 +441,12 @@ a.botao { text-decoration: none; }
 /* motivo do encerramento: uma linha no card, inteiro no detalhe */
 .caso-item .motivo-encerramento { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .porque.encerrado { background: var(--neutro-suave); border-color: var(--borda); color: var(--texto-2); }
+
+/* fila: opções, agrupamento por linha */
+.fila-opcoes { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px 16px 0; font-size: var(--t-xs); color: var(--texto-2); }
+.fila-opcoes label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; cursor: pointer; }
+.fila-opcoes input { width: 16px; height: 16px; accent-color: var(--marca); }
+.grupo-linha { list-style: none; }
+.grupo-cab { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: var(--superficie); font-size: var(--t-xs); font-weight: 700; color: var(--texto-2); border-bottom: 1px solid var(--borda); }
+.lista-grupo { list-style: none; margin: 0 0 8px; padding: 4px 0 0 8px; display: grid; gap: 4px; border-left: 2px solid var(--borda); }
+#caso-aberto { scroll-margin-top: 8px; }

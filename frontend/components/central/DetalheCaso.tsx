@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Etiqueta } from "@/components/ui/Etiqueta";
-import { horaSeg, minutos, pct } from "@/lib/formato";
+import { dataHoraSeg, minutos, pct } from "@/lib/formato";
 import { PRIORIDADE, STATUS, STATUS_DECIDIVEL, TIPO, VEREDITO } from "@/lib/textos";
 import type { CasoDetalhe, MapaLinha } from "@/lib/tipos";
 import { Contexto } from "./Contexto";
@@ -22,7 +22,7 @@ export function DetalheCaso({ caso, onDecidido }: { caso: CasoDetalhe; onDecidid
   const podeDecidir = STATUS_DECIDIVEL.has(caso.status) && !caso.decisao;
 
   return (
-    <div className="detalhe">
+    <div className="detalhe" id="caso-aberto">
       <section className="cartao detalhe-cab">
         <div className="etiquetas">
           <Etiqueta tom={caso.prioridade}>{PRIORIDADE[caso.prioridade]}</Etiqueta>
@@ -35,7 +35,7 @@ export function DetalheCaso({ caso, onDecidido }: { caso: CasoDetalhe; onDecidid
             <h1>{caso.titulo}</h1>
             <p className="secundario">
               {caso.sentido ? `Sentido ${caso.sentido}. ` : ""}
-              {caso.id_veiculo ? `Veículo ${caso.id_veiculo}. ` : ""}Detectado às {horaSeg(caso.detectado_em)}.
+              {caso.id_veiculo ? `Veículo ${caso.id_veiculo}. ` : ""}Detectado em {dataHoraSeg(caso.detectado_em)}.
             </p>
           </div>
           {caso.stop_name && (
@@ -170,7 +170,7 @@ export function DetalheCaso({ caso, onDecidido }: { caso: CasoDetalhe; onDecidid
                 <p>
                   {caso.decisao.operador}{" "}
                   {caso.decisao.decisao === "rejeitou" ? "rejeitou o alerta" : caso.decisao.decisao === "ajustou" ? "ajustou o aviso" : "aceitou a sugestão"} às{" "}
-                  {horaSeg(caso.decisao.decidido_em)}.{caso.decisao.motivo ? ` Motivo: ${caso.decisao.motivo}.` : ""}
+                  {dataHoraSeg(caso.decisao.decidido_em)}.{caso.decisao.motivo ? ` Motivo: ${caso.decisao.motivo}.` : ""}
                 </p>
                 {caso.decisao.texto_final && caso.decisao.decisao !== "rejeitou" && <p className="aviso-sugerido">{caso.decisao.texto_final}</p>}
                 {caso.status === "publicado" && (

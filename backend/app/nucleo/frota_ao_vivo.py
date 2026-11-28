@@ -22,6 +22,7 @@ import time
 import urllib.parse
 import urllib.request
 from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
@@ -99,6 +100,9 @@ class FrotaAoVivo:
         self.veiculos_no_ultimo_ciclo = 0
         self._its_pronta_ate = 0.0
         self._ultima_req_its = 0.0
+        # gravação do GPS lido (banco): (fonte, id_veiculo, linha, shape_id, lat, lon, velocidade, datetime, recebido_em)
+        self.gravador: Callable[[list[tuple]], None] | None = None
+        self._lote: list[tuple] = []
 
     # ------------------------------------------------------------------ ciclo
 
@@ -113,9 +117,18 @@ class FrotaAoVivo:
             time.sleep(INTERVALO_S)
 
     def atualizar(self) -> None:
-        if self._its_pronta() and self._atualizar_its():
-            return
-        self._atualizar_gtfs_rt()
+        if not (self._its_pronta() and self._atualizar_its()):
+            self._atualizar_gtfs_rt()
+        self._gravar_lote()
+
+    def _gravar_lote(self) -> None:
+        with self._lock:
+            lote, self._lote = self._lote, []
+        if lote and self.gravador is not None:
+            try:
+                self.gravador(lote)
+            except Exception as e:  # noqa: BLE001 - gravar é bônus: a leitura ao vivo segue
+                log.warning("não consegui gravar %d posições de GPS: %s", len(lote), e)
 
     # ------------------------------------------------------------------ fonte principal: API de frota
 
@@ -242,6 +255,20 @@ class FrotaAoVivo:
         rastro = self._rastros.setdefault(vid, deque())
         if not rastro or rastro[-1].t < pos.t:
             rastro.append(pos)
+            if self.gravador is not None:  # só posição nova (o GTFS-RT repete a última a cada 30 s)
+                self._lote.append(
+                    (
+                        meta.get("fonte"),
+                        vid,
+                        meta.get("linha") or None,
+                        meta.get("shape_id"),
+                        pos.lat,
+                        pos.lon,
+                        pos.vel_kmh,
+                        datetime.fromtimestamp(pos.t, UTC),
+                        datetime.now(UTC),
+                    )
+                )
         limite = rastro[-1].t - RASTRO_S
         while rastro and rastro[0].t < limite:
             rastro.popleft()

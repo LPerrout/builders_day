@@ -396,6 +396,14 @@ def montar(estado: Any, cfg: Any, pasta: Path | None = None) -> Orquestrador | N
         return None
     modo = os.getenv("SENTINELA_FONTE") or ("ao_vivo" if getattr(cfg, "fontes_ao_vivo", False) else "replay")
     fonte_estado = registro_fontes.fonte("sentinela")
+    if modo != "ao_vivo" and getattr(cfg, "modo", "ao_vivo") == "ao_vivo":
+        # Regulamento: dado gravado mostrado como se fosse de agora desclassifica. Replay só com a central em
+        # MODO=replay (selo REPLAY e horário simulado visíveis).
+        log.error(
+            "SENTINELA_FONTE=replay com a central AO VIVO: casos de outro dia pareceriam de agora. Use MODO=replay."
+        )
+        fonte_estado.falha("desligada: replay com a central em modo ao vivo não é permitido (use MODO=replay)")
+        return None
 
     relogio_replay: RelogioReplay | None = None
     extras: dict[str, Any] = {}

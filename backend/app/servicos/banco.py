@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from ..dominio.modelos import Aviso, CasoDetalhe, DecisaoHumana, NivelAviso, PassoAgente, RegraManual, StatusCaso
+from ..nucleo.disponibilidade import SQL_DISPONIVEL, minuto_de
 from .repositorio import STATUS_ABERTOS, Repositorio
 
 log = logging.getLogger("onda.banco")
@@ -68,6 +69,8 @@ class Banco:
         self._parar = threading.Event()
         self._thread: threading.Thread | None = None
         self._conn: Any = None
+        self._conn_gps: Any = None
+        self.gps_gravados = 0
         # o que já está no banco (para gravar só a diferença)
         self._hash_caso: dict[str, str] = {}
         self._estado_caso: dict[str, tuple[str, str]] = {}
@@ -146,6 +149,44 @@ class Banco:
         self._expirados = {(a.id_caso, a.publicado_em) for a in avisos if a.expirado_em is not None}
         log.info("banco: %d casos, %d avisos e %d regras recuperados", len(casos), len(avisos), len(regras))
         return len(casos)
+
+    # ------------------------------------------------------------------ GPS gravado
+
+    def gravar_gps(self, lote: list[tuple]) -> int:
+        """Grava um lote de posições (chamado pela thread da frota, com conexão própria e COPY)."""
+        import psycopg
+
+        if self._conn_gps is None or self._conn_gps.closed:
+            self._conn_gps = psycopg.connect(self.url, autocommit=True, connect_timeout=10)
+        with (
+            self._conn_gps.cursor() as cur,
+            cur.copy(
+                "COPY gps_gravado (fonte, id_veiculo, linha, shape_id, lat, lon, velocidade, datetime_veiculo,"
+                " recebido_em, minuto_recebido) FROM STDIN"
+            ) as copy,
+        ):
+            for fonte, vid, linha, shape, lat, lon, vel, quando, recebido in lote:
+                copy.write_row((fonte or "?", vid, linha, shape, lat, lon, vel, quando, recebido, minuto_de(recebido)))
+        self.gps_gravados += len(lote)
+        return len(lote)
+
+    def registros_disponiveis(
+        self, t: datetime, linha: str | None = None, janela_min: int = 10
+    ) -> list[dict[str, Any]]:
+        """Última posição de cada veículo disponível no instante t (regra de "não ver o futuro")."""
+        conn = self._conectar()
+        filtro_linha = "AND linha = %(linha)s" if linha else ""
+        with conn.transaction():
+            linhas = conn.execute(
+                f"""SELECT DISTINCT ON (id_veiculo) id_veiculo, linha, shape_id, lat, lon, velocidade, datetime_veiculo, fonte
+                    FROM gps_gravado
+                    WHERE {SQL_DISPONIVEL} AND datetime_veiculo >= %(t)s::timestamptz - make_interval(mins => %(janela)s)
+                    {filtro_linha}
+                    ORDER BY id_veiculo, datetime_veiculo DESC""",
+                {"t": t, "linha": linha, "janela": janela_min},
+            ).fetchall()
+        campos = ("id_veiculo", "linha", "shape_id", "lat", "lon", "velocidade", "datetime", "fonte")
+        return [dict(zip(campos, r, strict=True)) for r in linhas]
 
     def historico_metricas(self, desde: datetime) -> list[dict[str, Any]]:
         conn = self._conectar()

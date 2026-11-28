@@ -116,6 +116,25 @@ CREATE TABLE IF NOT EXISTS regras_manual (
     criada_em        timestamptz NOT NULL
 );
 
+-- GPS lido das fontes ao vivo, como chegou (base do modo histórico do dia de hoje).
+-- `recebido_em`/`minuto_recebido` equivalem ao `minuto_utc` dos arquivos da organização: sem eles não dá
+-- para aplicar a regra de "não ver o futuro" ao reproduzir o dia (app/nucleo/disponibilidade.py).
+CREATE TABLE IF NOT EXISTS gps_gravado (
+    id                bigserial PRIMARY KEY,
+    fonte             text NOT NULL,              -- its | gtfs_rt (qual fonte da prioridade respondeu)
+    id_veiculo        text NOT NULL,
+    linha             text,
+    shape_id          text,
+    lat               double precision NOT NULL,
+    lon               double precision NOT NULL,
+    velocidade        double precision,
+    datetime_veiculo  timestamptz NOT NULL,       -- horário que o veículo informou
+    recebido_em       timestamptz NOT NULL,       -- quando o nosso servidor recebeu
+    minuto_recebido   timestamptz NOT NULL        -- recebido_em truncado no minuto
+);
+CREATE INDEX IF NOT EXISTS gps_gravado_minuto_idx ON gps_gravado (minuto_recebido);
+CREATE INDEX IF NOT EXISTS gps_gravado_linha_idx  ON gps_gravado (linha, minuto_recebido);
+
 -- Série temporal da operação: uma foto por minuto.
 CREATE TABLE IF NOT EXISTS metricas_snapshot (
     em                          timestamptz PRIMARY KEY,

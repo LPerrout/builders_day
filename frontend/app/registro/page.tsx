@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { AbasOperador } from "@/components/layout/AbasOperador";
 import { Cabecalho } from "@/components/layout/Cabecalho";
 import { API_URL, api, ErroApi } from "@/lib/api";
-import { horaSeg, pct } from "@/lib/formato";
+import { dataHoraSeg, pct } from "@/lib/formato";
 import { TIPO } from "@/lib/textos";
 import type { RegistroDecisao } from "@/lib/tipos";
 import { useSessaoObrigatoria } from "@/lib/useSessaoObrigatoria";
@@ -79,7 +79,7 @@ export default function Registro() {
                 <tbody>
                   {linhas.map((l) => (
                     <tr key={l.id_caso}>
-                      <td>{horaSeg(l.decidido_em)}</td>
+                      <td>{dataHoraSeg(l.decidido_em)}</td>
                       <td>{l.titulo}</td>
                       <td>{l.linha}</td>
                       <td>{TIPO[l.tipo] ?? l.tipo}</td>

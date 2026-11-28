@@ -87,6 +87,8 @@ def _ligar_banco() -> None:
         log.error("banco indisponível, seguindo só em memória: %s", e)
         return
     estado.repositorio.ao_mudar = banco.avisar
+    if config.fontes_ao_vivo:
+        frota.gravador = banco.gravar_gps  # cada leitura do GPS fica gravada (base do modo histórico)
     banco.iniciar()
     estado.banco = banco
     log.info("banco ligado: gravando casos, decisões, avisos e métricas no PostgreSQL")
