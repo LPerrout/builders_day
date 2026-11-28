@@ -235,7 +235,11 @@ class Metricas(BaseModel):
     meta_casos_por_hora: int = 6  # referência EEMUA 191 (< 1 alarme / 10 min)
     decisoes_total: int
     concordancia_ia_operador: float | None = Field(
-        None, description="Parcela de decisões em que o operador aceitou a recomendação"
+        None,
+        description=(
+            "Parcela de decisões em que o operador concordou com a recomendação "
+            "(aceitou ou ajustou = concordou; rejeitou = discordou), sobre todas as decisões"
+        ),
     )
     meta_concordancia: float = 0.85
     previsao_dentro_2min: float | None = None
@@ -243,6 +247,22 @@ class Metricas(BaseModel):
     aguardando_operador: int = 0
     casos_hoje_por_tipo: dict[str, int] = {}
     tempo_medio_etapa_ms: dict[str, float] = {}
+    aceitas_sem_ajuste: float | None = Field(
+        None, description="Parcela de decisões 'aceitou' (sem ajuste) sobre o total de decisões"
+    )
+    concordancia_antes_aprendiz: float | None = Field(
+        None, description="Concordância das decisões tomadas antes da primeira regra do manual (ou todas, sem regra)"
+    )
+    decisoes_antes_aprendiz: int = 0
+    concordancia_depois_aprendiz: float | None = Field(
+        None,
+        description=(
+            "Concordância das decisões tomadas depois da primeira regra do manual, "
+            "excluindo os casos que serviram de treino (origem_decisoes). None se não houver"
+        ),
+    )
+    decisoes_depois_aprendiz: int = 0
+    regras_ativas: int = 0
 
 
 class RegraManual(BaseModel):

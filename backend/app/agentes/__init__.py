@@ -9,8 +9,14 @@ Fluxo de um caso:
 
 Módulos:
 - politica.py   regra de encaminhamento (pronta, com testes)
+- sentinela.py  regras de buraco, comboio e atraso + GerenciadorCasos (um caso por chave)
+- passagens.py  entrada da Sentinela: passagens por ponto, com `conhecida_em` (regra de corte no tempo)
+- normal.py     intervalo e tempo de trecho normais, aprendidos em outros dias
 - exemplo.py    casos de exemplo para destravar a Central
-- a criar:      sentinela.py, investigador.py, critico.py, aprendiz.py, llm.py (adaptadores Anthropic/Groq)
+- llm.py        cliente OpenRouter + laço de ferramentas com recibos (`rodar_agente`)
+- a criar:      investigador.py, critico.py, aprendiz.py, orquestrador.py
+
+Replay da Sentinela num dia do histórico: `python scripts/rodar_sentinela.py` (de dentro de backend/).
 
 Cada agente grava o caso com `repositorio.salvar_caso(...)`, registra cada passo em `caso.passos`
 e avisa as telas com `eventos.publicar("caso", {...})`.

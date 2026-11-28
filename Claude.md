@@ -1,0 +1,1 @@
+-Jamais faça commit automático... o commit é responsábilidade do usuário
