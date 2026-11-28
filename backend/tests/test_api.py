@@ -17,7 +17,7 @@ def test_health_relogio_e_fontes_sao_publicos():
     with TestClient(app) as c:
         assert c.get("/health").json() == {"status": "ok"}
         assert c.get("/relogio").json()["dados_de_exemplo"] is True
-        assert {f["id"] for f in c.get("/fontes").json()} == {"gtfs", "frota_its", "gtfs_rt", "chuva"}
+        assert {f["id"] for f in c.get("/fontes").json()} == {"gtfs", "frota_its", "gtfs_rt", "chuva", "sentinela"}
 
 
 def test_operador_exige_login():

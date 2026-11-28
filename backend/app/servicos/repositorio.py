@@ -168,6 +168,23 @@ class Repositorio:
             )
             return caso, aviso
 
+    def publicar_automatico(self, caso: CasoDetalhe, agora: datetime) -> Aviso | None:
+        """Aviso publicado pela política de risco (baixo impacto e confiança alta), sem operador."""
+        if not caso.dossie or not caso.dossie.texto_sugerido or caso.dossie.nivel_sugerido is NivelAviso.nenhum:
+            return None
+        aviso = Aviso(
+            id_caso=caso.id,
+            linha=caso.linha,
+            stop_ids=[caso.stop_id] if caso.stop_id else [],
+            texto=caso.dossie.texto_sugerido,
+            nivel=caso.dossie.nivel_sugerido,
+            publicado_em=agora,
+            aprovado_por="publicação automática (baixo risco)",
+        )
+        with self._lock:
+            self._avisos.append(aviso)
+        return aviso
+
     # -------------------------------------------------------------- avisos e manual
 
     def avisos_ativos(self, linha: str | None = None, stop_id: str | None = None) -> list[Aviso]:

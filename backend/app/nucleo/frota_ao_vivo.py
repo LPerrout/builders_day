@@ -271,6 +271,11 @@ class FrotaAoVivo:
             "cobertura_estimada": round(cobertura, 2) if cobertura is not None else None,
         }
 
+    def instantaneo(self) -> list[tuple[str, dict, list[Posicao]]]:
+        """Cópia de todos os veículos: (id, meta, rastro). Para quem processa a frota inteira."""
+        with self._lock:
+            return [(vid, dict(self._meta.get(vid, {})), list(r)) for vid, r in self._rastros.items() if r]
+
     def rastro(self, id_veiculo: str, segundos: int) -> list[tuple[int, float, float]]:
         """(t, lat, lon) do veículo nos últimos `segundos`."""
         limite = time.time() - segundos

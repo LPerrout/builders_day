@@ -53,7 +53,7 @@ class Config:
     linhas_destaque: list[str] = field(default_factory=lambda: _lista("LINHAS_DESTAQUE", "483,629"))
 
     # Enquanto o núcleo (gêmeo, Sentinela, agentes) não estiver ligado, a API serve exemplos.
-    mock: bool = field(default_factory=lambda: _bool("MOCK", True))
+    mock: bool = field(default_factory=lambda: _bool("MOCK", False))
 
     cors_origins: list[str] = field(default_factory=lambda: _lista("CORS_ORIGINS", "http://localhost:3000"))
 
