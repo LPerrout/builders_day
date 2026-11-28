@@ -151,7 +151,7 @@ class FerramentasPassageiro:
         }
 
     def avisos(self, linha: str, stop_id: str = "") -> dict[str, Any]:
-        lista = self.repositorio.avisos_ativos(linha=linha, stop_id=stop_id or None)
+        lista = self.repositorio.avisos_ativos(linha=linha, stop_id=stop_id or None, agora=self.agora())
         return {"avisos": [{"texto": a.texto, "publicado_rio": _hora(a.publicado_em)} for a in lista[:3]]}
 
     def alternativas(self, linha: str, stop_id: str) -> dict[str, Any]:

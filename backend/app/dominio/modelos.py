@@ -202,6 +202,9 @@ class CasoResumo(BaseModel):
     confianca: float | None = None
     risco: float | None = None
     progresso: list[str] = Field(default_factory=list, description="Etapas dos agentes, em ordem, para o card da fila")
+    motivo_encerramento: str | None = Field(
+        None, description="Por que o caso encerrou (política, Sentinela, sistema ou operador)"
+    )
 
 
 class CasoDetalhe(CasoResumo):
@@ -246,6 +249,8 @@ class Aviso(BaseModel):
     nivel: NivelAviso
     publicado_em: datetime
     aprovado_por: str
+    expirado_em: datetime | None = Field(None, description="Quando deixou de valer (condição terminou ou 60 min)")
+    motivo_expiracao: str | None = None
 
 
 # ---------------------------------------------------------------- métricas e manual

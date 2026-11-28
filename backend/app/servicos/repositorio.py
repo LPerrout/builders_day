@@ -45,14 +45,46 @@ NOMES_ETAPA = {
 }
 
 
+NAO_SAO_CONSULTAS = {"pensou", "resposta", "falhou"}
+STATUS_ENCERRADOS = {StatusCaso.publicado, StatusCaso.arquivado, StatusCaso.rejeitado}
+AGENTES_QUE_ENCERRAM = {"politica", "sentinela", "sistema", "operador"}
+VALIDADE_AVISO = timedelta(minutes=60)
+
+
+def consultas_por_investigacao(caso: CasoDetalhe) -> list[int]:
+    """Chamadas de ferramenta com recibo, por investigação (a 2ª vem depois da contestação do Crítico).
+    Não conta `pensou`, `resposta`, `falhou` nem chamadas recusadas por limite (essas não têm recibo)."""
+    rodadas: list[int] = []
+    anterior: str | None = None
+    for p in caso.passos:
+        if p.agente == "investigador" and anterior not in (None, "investigador"):
+            rodadas.append(0)  # o Investigador voltou depois de outra etapa: nova investigação
+        elif p.agente == "investigador" and not rodadas:
+            rodadas.append(0)
+        if p.agente == "investigador" and p.acao not in NAO_SAO_CONSULTAS and p.resumo.startswith("["):
+            rodadas[-1] += 1
+        anterior = p.agente
+    return rodadas
+
+
+def motivo_encerramento(caso: CasoDetalhe) -> str | None:
+    if caso.status not in STATUS_ENCERRADOS:
+        return None
+    for p in reversed(caso.passos):
+        if p.agente in AGENTES_QUE_ENCERRAM:
+            return p.resumo
+    return None
+
+
 def progresso(caso: CasoDetalhe) -> list[str]:
     """Resumo das etapas para o card da fila: quem já trabalhou no caso, em ordem."""
     etapas: list[str] = []
-    ferramentas = sum(1 for p in caso.passos if p.agente == "investigador")
+    rodadas = consultas_por_investigacao(caso)
+    rotulo_inv = "Investigador (" + " + ".join(str(n) for n in rodadas) + " consultas)" if rodadas else "Investigador"
     for p in caso.passos:
         nome = NOMES_ETAPA.get(p.agente, p.agente)
         if p.agente == "investigador":
-            nome = f"Investigador ({ferramentas} consultas)"
+            nome = rotulo_inv
         elif p.agente == "critico" and caso.parecer:
             nome = f"Crítico {caso.parecer.veredito.value.replace('_', ' ')}"
         if not etapas or etapas[-1] != nome:
@@ -99,7 +131,13 @@ class Repositorio:
             key=lambda c: (c.status not in STATUS_ABERTOS, ordem[c.prioridade.value], -c.detectado_em.timestamp())
         )
         return [
-            CasoResumo(**{**c.model_dump(include=set(CasoResumo.model_fields)), "progresso": progresso(c)})
+            CasoResumo(
+                **{
+                    **c.model_dump(include=set(CasoResumo.model_fields)),
+                    "progresso": progresso(c),
+                    "motivo_encerramento": motivo_encerramento(c),
+                }
+            )
             for c in casos
         ]
 
@@ -216,9 +254,26 @@ class Repositorio:
         with self._lock:
             return list(self._avisos)
 
-    def avisos_ativos(self, linha: str | None = None, stop_id: str | None = None) -> list[Aviso]:
+    def expirar_avisos(self, id_caso: str, agora: datetime, motivo: str) -> int:
+        """Marca os avisos do caso como expirados (não apaga: seguem no registro). Devolve quantos expiraram."""
+        n = 0
         with self._lock:
-            avisos = list(self._avisos)
+            for a in self._avisos:
+                if a.id_caso == id_caso and a.expirado_em is None:
+                    a.expirado_em, a.motivo_expiracao = agora, motivo
+                    n += 1
+        if n:
+            self._mudou()
+        return n
+
+    def avisos_ativos(
+        self, linha: str | None = None, stop_id: str | None = None, agora: datetime | None = None
+    ) -> list[Aviso]:
+        """Só os que valem agora: não expirados pela Sentinela e com menos de 60 min de publicados."""
+        with self._lock:
+            avisos = [a for a in self._avisos if a.expirado_em is None]
+        if agora is not None:
+            avisos = [a for a in avisos if agora - a.publicado_em < VALIDADE_AVISO]
         if linha:
             avisos = [a for a in avisos if a.linha == linha]
         if stop_id:

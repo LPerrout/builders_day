@@ -56,3 +56,19 @@ def test_enfraquece_muitos_pontos_fica_contestado():
 def test_pede_mais_prova_fica_contestado():
     r = encaminhar(parecer(Veredito.pede_mais_prova, 0.5), NivelAviso.generico, 3, provas_verificadas=True)
     assert r.status is StatusCaso.contestado
+
+
+def test_nada_alem_de_confirma_publica_sozinho():
+    """Aviso automático só com o Crítico confirmando: qualquer outro veredito, sem parecer ou sem prova não publica."""
+    for nivel in NivelAviso:
+        for pontos in (0, 1, 5, 6, 30):
+            for confianca in (0.0, 0.5, 0.85, 0.99, 1.0):
+                for v in (Veredito.enfraquece, Veredito.derruba, Veredito.pede_mais_prova):
+                    r = encaminhar(parecer(v, confianca), nivel, pontos, provas_verificadas=True)
+                    assert r.status is not StatusCaso.publicado, (v, confianca, nivel, pontos)
+                sem_parecer = encaminhar(None, nivel, pontos, provas_verificadas=True)
+                assert sem_parecer.status is not StatusCaso.publicado
+                nao_verificado = encaminhar(
+                    parecer(Veredito.confirma, confianca), nivel, pontos, provas_verificadas=False
+                )
+                assert nao_verificado.status is StatusCaso.nao_verificado

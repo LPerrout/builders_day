@@ -74,6 +74,7 @@ class Banco:
         self._passos: dict[str, int] = {}
         self._decididos: set[str] = set()
         self._avisos = 0
+        self._expirados: set[tuple[str, datetime]] = set()
         self._hash_regra: dict[str, str] = {}
         self._ultima_foto: datetime | None = None
         self.ok = False
@@ -115,9 +116,12 @@ class Banco:
                     nivel=NivelAviso(r[4]),
                     publicado_em=r[5],
                     aprovado_por=r[6],
+                    expirado_em=r[7],
+                    motivo_expiracao=r[8],
                 )
                 for r in conn.execute(
-                    "SELECT caso_id, linha, stop_ids, texto, nivel, publicado_em, aprovado_por FROM avisos ORDER BY id"
+                    "SELECT caso_id, linha, stop_ids, texto, nivel, publicado_em, aprovado_por, expirado_em,"
+                    " motivo_expiracao FROM avisos ORDER BY id"
                 )
             ]
             regras = [
@@ -139,6 +143,7 @@ class Banco:
             self.repo.salvar_regra(r)
             self._hash_regra[r.id] = _hash(r.model_dump_json())
         self._avisos = len(avisos)
+        self._expirados = {(a.id_caso, a.publicado_em) for a in avisos if a.expirado_em is not None}
         log.info("banco: %d casos, %d avisos e %d regras recuperados", len(casos), len(avisos), len(regras))
         return len(casos)
 
@@ -200,6 +205,14 @@ class Banco:
                     ),
                 )
             self._avisos = len(avisos)
+            for a in avisos:
+                chave = (a.id_caso, a.publicado_em)
+                if a.expirado_em is not None and chave not in self._expirados:
+                    conn.execute(
+                        "UPDATE avisos SET expirado_em = %s, motivo_expiracao = %s WHERE caso_id = %s AND publicado_em = %s",
+                        (a.expirado_em, a.motivo_expiracao, a.id_caso, a.publicado_em),
+                    )
+                    self._expirados.add(chave)
 
             for r in self.repo.manual():
                 h = _hash(r.model_dump_json())

@@ -104,6 +104,8 @@ CREATE TABLE IF NOT EXISTS avisos (
     UNIQUE (caso_id, publicado_em)
 );
 CREATE INDEX IF NOT EXISTS avisos_linha_idx ON avisos (linha, publicado_em DESC);
+ALTER TABLE avisos ADD COLUMN IF NOT EXISTS expirado_em timestamptz;
+ALTER TABLE avisos ADD COLUMN IF NOT EXISTS motivo_expiracao text;
 
 -- Manual operacional vivo (regras do Aprendiz).
 CREATE TABLE IF NOT EXISTS regras_manual (

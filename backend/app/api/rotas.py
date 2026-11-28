@@ -30,7 +30,7 @@ from ..nucleo.fontes import registro_fontes
 from ..nucleo.frota_ao_vivo import frota
 from ..nucleo.gtfs import gtfs
 from ..servicos.autenticacao import CredenciaisInvalidas, MuitasTentativas, Operador, SessaoInvalida, autenticador
-from ..servicos.repositorio import CasoNaoEncontrado, DecisaoInvalida
+from ..servicos.repositorio import CasoNaoEncontrado, DecisaoInvalida, motivo_encerramento
 from . import estado
 
 # ------------------------------------------------------------------ autenticação
@@ -134,9 +134,10 @@ def get_casos(status: StatusCaso | None = None) -> list[CasoResumo]:
 @operador.get("/casos/{id_caso}", response_model=CasoDetalhe)
 def get_caso(id_caso: str) -> CasoDetalhe:
     try:
-        return estado.repositorio.obter_caso(id_caso)
+        caso = estado.repositorio.obter_caso(id_caso)
     except CasoNaoEncontrado:
         raise HTTPException(404, "Caso não encontrado.") from None
+    return caso.model_copy(update={"motivo_encerramento": motivo_encerramento(caso)})
 
 
 @operador.post("/casos/{id_caso}/decisao", response_model=CasoDetalhe)
@@ -300,7 +301,7 @@ def get_mapa_ponto(linha: str = Query(...), stop_id: str = Query(...)) -> dict:
 
 @passageiro.get("/avisos", response_model=list[Aviso])
 def get_avisos(linha: str | None = None, stop_id: str | None = None) -> list[Aviso]:
-    return estado.repositorio.avisos_ativos(linha=linha, stop_id=stop_id)
+    return estado.repositorio.avisos_ativos(linha=linha, stop_id=stop_id, agora=estado.relogio.agora())
 
 
 # ------------------------------------------------------------------ entregas

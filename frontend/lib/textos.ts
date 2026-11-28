@@ -24,7 +24,7 @@ export const STATUS: Record<StatusCaso, string> = {
   contestado: "Contestado",
   aguardando_operador: "Aguardando você",
   publicado: "Aprovado e publicado",
-  arquivado: "Seguiu automático",
+  arquivado: "Arquivado sem aviso",
   rejeitado: "Rejeitado",
   nao_verificado: "Prova não verificada",
 };

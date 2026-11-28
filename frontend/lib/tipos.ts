@@ -113,6 +113,7 @@ export interface CasoResumo {
   confianca: number | null;
   risco: number | null;
   progresso: string[];
+  motivo_encerramento?: string | null;
 }
 
 export interface Decisao {

@@ -138,3 +138,25 @@ def test_painel_monta_funil_operadores_e_historico(url):
     assert p["por_operador"][0]["operador"] == "daniel" and p["por_operador"][0]["concordancia"] == 1.0
     assert p["historico"] == [{"em": AGORA.isoformat(), "casos_abertos": 3}]
     assert p["banco"]["ligado"] is False
+
+
+def test_expiracao_do_aviso_e_decisao_sobrevivem_ao_reinicio(url):
+    repo = Repositorio()
+    banco = Banco(url, repo, agora=lambda: AGORA)
+    banco.preparar()
+    caso = _caso_aguardando()
+    repo.salvar_caso(caso)
+    repo.registrar_decisao(caso.id, DecisaoEntrada(decisao=DecisaoHumana.aceitou), "daniel", AGORA)
+    banco.sincronizar()
+    repo.expirar_avisos(caso.id, AGORA + timedelta(minutes=20), "A condição detectada terminou (Sentinela).")
+    banco.sincronizar()
+    assert _consulta(url, "SELECT motivo_expiracao FROM avisos")[0][0].endswith("(Sentinela).")
+
+    novo_repo = Repositorio()
+    novo = Banco(url, novo_repo, agora=lambda: AGORA)
+    novo.preparar()
+    novo.carregar()
+    aviso = novo_repo.todos_os_avisos()[0]
+    assert aviso.expirado_em == AGORA + timedelta(minutes=20)
+    assert novo_repo.avisos_ativos(agora=AGORA + timedelta(minutes=21)) == []
+    assert novo_repo.obter_caso(caso.id).decisao.operador == "daniel"

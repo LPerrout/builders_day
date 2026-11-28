@@ -97,6 +97,12 @@ export function DetalheCaso({ caso, onDecidido }: { caso: CasoDetalhe; onDecidid
             {caso.motivo_humano}
           </p>
         )}
+        {caso.motivo_encerramento && !podeDecidir && (
+          <p className="porque encerrado">
+            <b>{caso.decisao ? "Como este caso terminou: " : "Por que este caso não precisou de você: "}</b>
+            {caso.motivo_encerramento}
+          </p>
+        )}
       </section>
 
       <MapaOperacao caso={caso} onDados={setMapa} />

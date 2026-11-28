@@ -437,3 +437,7 @@ a.botao { text-decoration: none; }
   .funil li { grid-template-columns: minmax(0, 1fr) 48px; }
   .funil-barra { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* motivo do encerramento: uma linha no card, inteiro no detalhe */
+.caso-item .motivo-encerramento { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.porque.encerrado { background: var(--neutro-suave); border-color: var(--borda); color: var(--texto-2); }

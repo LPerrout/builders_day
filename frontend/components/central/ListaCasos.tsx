@@ -109,6 +109,11 @@ export function ListaCasos({
                   <span className={STATUS_IA_TRABALHANDO.has(c.status) ? "ia" : ""}>{STATUS[c.status]}</span>
                   {c.risco != null && <span className={riscoAlto ? "risco alto" : "risco"}>risco {riscoAlto ? "alto" : "baixo"}</span>}
                 </span>
+                {c.motivo_encerramento && (
+                  <span className="meta motivo-encerramento" title={c.motivo_encerramento}>
+                    {c.motivo_encerramento}
+                  </span>
+                )}
                 {c.confianca != null && (
                   <span className="confianca-barra" title={`Confiança da IA: ${pct(c.confianca)}`}>
                     <i style={{ width: pct(c.confianca) }} />

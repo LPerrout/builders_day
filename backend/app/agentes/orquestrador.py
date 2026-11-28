@@ -168,6 +168,8 @@ class Orquestrador:
         for m in self.gerente.aplicar(self.sentinela.avaliar(agora), agora):
             if m.acao == "aberto":
                 self.stats.casos_da_sentinela += 1
+            if m.acao == "encerrado":
+                self.repo.expirar_avisos(m.caso.id, agora, "A condição detectada terminou (Sentinela).")
             self._gravar(m.caso)
             if m.acao in ("aberto", "atualizado", "reaberto"):
                 mudados.append(m.caso)
