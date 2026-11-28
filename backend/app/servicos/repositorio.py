@@ -153,15 +153,43 @@ class Repositorio:
 
     # -------------------------------------------------------------- métricas
 
+    @staticmethod
+    def _concordancia(decisoes: list[Decisao]) -> float | None:
+        """Aceitou ou ajustou = concordou com a recomendação; rejeitou = discordou."""
+        if not decisoes:
+            return None
+        return sum(1 for d in decisoes if d.decisao is not DecisaoHumana.rejeitou) / len(decisoes)
+
     def metricas(self, agora: datetime) -> Metricas:
         casos = self.todos_os_casos()
+        regras = self.manual()
         decididos = [c for c in casos if c.decisao is not None]
-        concordam = sum(1 for c in decididos if c.decisao and c.decisao.decisao is not DecisaoHumana.rejeitou)
+        decisoes = [c.decisao for c in decididos if c.decisao]
+        concordam = sum(1 for d in decisoes if d.decisao is not DecisaoHumana.rejeitou)
+        aceitas = sum(1 for d in decisoes if d.decisao is DecisaoHumana.aceitou)
+
+        # Antes x depois do Aprendiz: os casos que originaram regras não entram no "depois" (seriam circulares).
+        if regras:
+            corte = min(r.criada_em for r in regras)
+            treino = {i for r in regras for i in r.origem_decisoes}
+            antes = [c.decisao for c in decididos if c.decisao and c.decisao.decidido_em < corte]
+            depois = [
+                c.decisao for c in decididos if c.decisao and c.decisao.decidido_em >= corte and c.id not in treino
+            ]
+        else:
+            antes, depois = decisoes, []
+
         uma_hora = agora - timedelta(hours=1)
         para_operador = sum(1 for c in casos if c.motivo_humano and c.detectado_em >= uma_hora)
         return Metricas(
             casos_abertos=sum(1 for c in casos if c.status in STATUS_ABERTOS),
             casos_para_operador_ultima_hora=para_operador,
             decisoes_total=len(decididos),
-            concordancia_ia_operador=(concordam / len(decididos)) if decididos else None,
+            concordancia_ia_operador=(concordam / len(decisoes)) if decisoes else None,
+            aceitas_sem_ajuste=(aceitas / len(decisoes)) if decisoes else None,
+            concordancia_antes_aprendiz=self._concordancia(antes),
+            decisoes_antes_aprendiz=len(antes),
+            concordancia_depois_aprendiz=self._concordancia(depois),
+            decisoes_depois_aprendiz=len(depois),
+            regras_ativas=sum(1 for r in regras if r.ativa),
         )

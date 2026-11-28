@@ -5,6 +5,24 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from pathlib import Path
+
+
+def _carregar_env(caminho: Path) -> None:
+    """Lê `backend/.env` (só no computador de quem desenvolve; no Railway as variáveis vêm do painel).
+    Variável que já existe no ambiente não é sobrescrita."""
+    if not caminho.is_file():
+        return
+    for linha in caminho.read_text(encoding="utf-8").splitlines():
+        linha = linha.strip()
+        if not linha or linha.startswith("#") or "=" not in linha:
+            continue
+        nome, valor = linha.split("=", 1)
+        valor = valor.split(" #", 1)[0].strip().strip('"').strip("'")
+        os.environ.setdefault(nome.strip(), valor)
+
+
+_carregar_env(Path(__file__).resolve().parents[1] / ".env")
 
 
 def _bool(nome: str, padrao: bool) -> bool:
@@ -35,13 +53,29 @@ class Config:
 
     cors_origins: list[str] = field(default_factory=lambda: _lista("CORS_ORIGINS", "http://localhost:3000"))
 
-    # Modelo de cada agente: "<fornecedor>:<modelo>". Trocar é só mudar a variável.
+    # Modelo de cada agente, via OpenRouter: "openrouter:<fornecedor>/<modelo>". Trocar é só mudar a variável.
+    # Investigador e Crítico (e o reserva do Crítico) precisam ser de fornecedores diferentes.
     investigador_model: str = field(
-        default_factory=lambda: os.getenv("INVESTIGADOR_MODEL", "anthropic:claude-haiku-5-5")
+        default_factory=lambda: os.getenv("INVESTIGADOR_MODEL", "openrouter:anthropic/claude-haiku-5.5")
     )
-    critico_model: str = field(default_factory=lambda: os.getenv("CRITICO_MODEL", "groq:openai/gpt-oss-120b"))
-    critico_fallback: str = field(default_factory=lambda: os.getenv("CRITICO_FALLBACK", "anthropic:claude-sonnet-5-5"))
-    aprendiz_model: str = field(default_factory=lambda: os.getenv("APRENDIZ_MODEL", "anthropic:claude-sonnet-5-5"))
+    critico_model: str = field(default_factory=lambda: os.getenv("CRITICO_MODEL", "openrouter:openai/gpt-oss-120b"))
+    critico_fallback: str = field(
+        default_factory=lambda: os.getenv("CRITICO_FALLBACK", "openrouter:google/gemini-3.8-flash")
+    )
+    aprendiz_model: str = field(
+        default_factory=lambda: os.getenv("APRENDIZ_MODEL", "openrouter:anthropic/claude-sonnet-5.5")
+    )
+    openrouter_configurado: bool = field(default_factory=lambda: bool(os.getenv("OPENROUTER_API_KEY")))
+
+    def __post_init__(self) -> None:
+        from .agentes.llm import mesmo_fornecedor
+
+        for nome, modelo in (("CRITICO_MODEL", self.critico_model), ("CRITICO_FALLBACK", self.critico_fallback)):
+            if mesmo_fornecedor(self.investigador_model, modelo):
+                raise ValueError(
+                    f"{nome}={modelo} é do mesmo fornecedor do Investigador ({self.investigador_model}). "
+                    "A organização exige outro modelo na triagem."
+                )
 
 
 config = Config()
