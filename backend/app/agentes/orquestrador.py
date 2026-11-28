@@ -154,10 +154,10 @@ class Orquestrador:
         self.stats.ciclos += 1
         if novas and self._primeira_passagem is None:
             self._primeira_passagem = agora
-        if self._primeira_passagem is None:
+        if self.aquecimento_min > 0 and self._primeira_passagem is None:
             self.fonte_estado.ok("aguardando as primeiras passagens dos ônibus")
             return []
-        decorrido = (agora - self._primeira_passagem) / timedelta(minutes=1)
+        decorrido = (agora - self._primeira_passagem) / timedelta(minutes=1) if self._primeira_passagem else 0.0
         if decorrido < self.aquecimento_min:
             self.fonte_estado.ok(
                 f"aquecendo: {self.passagens_total} passagens; começa a detectar em "
