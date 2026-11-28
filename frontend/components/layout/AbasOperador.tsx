@@ -7,6 +7,7 @@ const ABAS = [
   { href: "/", rotulo: "Fila de casos" },
   { href: "/registro", rotulo: "Registro de decisões" },
   { href: "/metricas", rotulo: "Métricas" },
+  { href: "/benchmark", rotulo: "Benchmark da previsão" },
 ];
 
 /** Navegação interna da Central do operador. */

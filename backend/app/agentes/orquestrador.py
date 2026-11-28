@@ -138,6 +138,7 @@ class Orquestrador:
         self.ferramentas: Any = None  # Ferramentas da Sentinela, para o agente do passageiro
         self.passagens_total = 0
         self._primeira_passagem: datetime | None = None
+        self.ao_passagens: Callable[[list], Any] | None = None
 
     # ------------------------------------------------------------------ ciclo
 
@@ -150,6 +151,8 @@ class Orquestrador:
         if novas is None:
             novas = self.fonte.novas_ate(agora)
         self.sentinela.alimentar(novas)
+        if novas and self.ao_passagens is not None:
+            self.ao_passagens(novas)  # benchmark: chegada real das previsões congeladas
         self.passagens_total += len(novas)
         self.stats.ciclos += 1
         if novas and self._primeira_passagem is None:

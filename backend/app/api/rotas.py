@@ -182,9 +182,39 @@ def get_decisoes() -> list[dict]:
     return sorted(linhas, key=lambda x: x["decidido_em"], reverse=True)
 
 
+def _com_benchmark(m: Metricas) -> Metricas:
+    r = estado.benchmark.resumo(estado.relogio.agora())
+    m.previsao_dentro_2min, m.previsao_amostras = r["dentro_2min"], r["chegaram"]
+    return m
+
+
 @operador.get("/metricas", response_model=Metricas)
 def get_metricas() -> Metricas:
-    return estado.repositorio.metricas(estado.relogio.agora())
+    return _com_benchmark(estado.repositorio.metricas(estado.relogio.agora()))
+
+
+class EntradaCongelar(BaseModel):
+    linha: str
+    stop_id: str
+
+
+@operador.post("/benchmark/congelar")
+def post_congelar(entrada: EntradaCongelar) -> dict:
+    """Congela a previsão de agora para a linha e o ponto; a chegada real é conferida depois, sozinha."""
+    agora = estado.relogio.agora()
+    previsao = estado.previsao.prever(entrada.linha, entrada.stop_id, agora)
+    if previsao is None or not previsao.veiculos:
+        raise HTTPException(404, "Sem ônibus com previsão para esta linha e este ponto agora.")
+    novos = estado.benchmark.congelar(previsao, agora)
+    if not novos:
+        raise HTTPException(404, "Nenhum ônibus a caminho deste ponto agora.")
+    return {"lote": novos[0].lote, "previsoes": [i.como_dict() for i in novos]}
+
+
+@operador.get("/benchmark")
+def get_benchmark() -> dict:
+    """Previsões congeladas x chegadas reais: % até 2 min, faixa P10–P90, erro e viés, por horizonte e linha."""
+    return estado.benchmark.resumo(estado.relogio.agora())
 
 
 @operador.get("/metricas/painel")
@@ -192,7 +222,7 @@ def get_painel(horas: int = 6) -> dict:
     """Tela de métricas do operador: foto atual, série no tempo, funil dos agentes, operadores, custo e linhas."""
     from ..servicos.painel import extras_operacao, montar_painel
 
-    return montar_painel(
+    painel = montar_painel(
         estado.repositorio,
         estado.relogio.agora(),
         estado.historico_metricas,
@@ -200,6 +230,9 @@ def get_painel(horas: int = 6) -> dict:
         estado.banco,
         max(1, min(horas, 24)),
     )
+    r = estado.benchmark.resumo(estado.relogio.agora())
+    painel["metricas"].update(previsao_dentro_2min=r["dentro_2min"], previsao_amostras=r["chegaram"])
+    return painel
 
 
 @operador.get("/manual", response_model=list[RegraManual])

@@ -70,6 +70,8 @@ class Banco:
         self._thread: threading.Thread | None = None
         self._conn: Any = None
         self._conn_gps: Any = None
+        self.benchmark: Any = None  # servicos.benchmark.Benchmark, se ligado
+        self._hash_prev: dict[str, str] = {}
         self.gps_gravados = 0
         # o que já está no banco (para gravar só a diferença)
         self._hash_caso: dict[str, str] = {}
@@ -188,6 +190,18 @@ class Banco:
         campos = ("id_veiculo", "linha", "shape_id", "lat", "lon", "velocidade", "datetime", "fonte")
         return [dict(zip(campos, r, strict=True)) for r in linhas]
 
+    def carregar_benchmark(self) -> list[Any]:
+        from .benchmark import PrevisaoCongelada
+
+        conn = self._conectar()
+        campos = "id, lote, congelado_em, linha, stop_id, stop_name, id_veiculo, destino, p10, p50, p90, chegada_real, status, resolvido_em"
+        with conn.transaction():
+            linhas = conn.execute(f"SELECT {campos} FROM previsoes_congeladas ORDER BY congelado_em").fetchall()
+        itens = [PrevisaoCongelada(**dict(zip(campos.split(", "), r, strict=True))) for r in linhas]
+        for i in itens:
+            self._hash_prev[i.id] = _hash(str(i.como_dict()))
+        return itens
+
     def historico_metricas(self, desde: datetime) -> list[dict[str, Any]]:
         conn = self._conectar()
         with conn.transaction():
@@ -266,6 +280,39 @@ class Banco:
                     (r.id, r.regra, r.origem_decisoes, r.ativa, r.criada_em),
                 )
                 self._hash_regra[r.id] = h
+
+            if self.benchmark is not None:
+                for item in self.benchmark.todos():
+                    d = item.como_dict()
+                    h = _hash(str(d))
+                    if self._hash_prev.get(item.id) == h:
+                        continue
+                    conn.execute(
+                        """INSERT INTO previsoes_congeladas (id, lote, congelado_em, linha, stop_id, stop_name, id_veiculo,
+                               destino, p10, p50, p90, horizonte_min, chegada_real, erro_s, status, resolvido_em)
+                           VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                           ON CONFLICT (id) DO UPDATE SET chegada_real = EXCLUDED.chegada_real, erro_s = EXCLUDED.erro_s,
+                               status = EXCLUDED.status, resolvido_em = EXCLUDED.resolvido_em""",
+                        (
+                            item.id,
+                            item.lote,
+                            item.congelado_em,
+                            item.linha,
+                            item.stop_id,
+                            item.stop_name,
+                            item.id_veiculo,
+                            item.destino,
+                            item.p10,
+                            item.p50,
+                            item.p90,
+                            d["horizonte_min"],
+                            item.chegada_real,
+                            d["erro_s"],
+                            item.status,
+                            item.resolvido_em,
+                        ),
+                    )
+                    self._hash_prev[item.id] = h
 
             agora = self.agora()
             if self._ultima_foto is None or (agora - self._ultima_foto).total_seconds() >= self.metricas_s:

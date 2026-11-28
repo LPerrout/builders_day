@@ -301,3 +301,40 @@ export interface PainelMetricas {
   rejeicoes_recentes: { caso: string; linha: string; motivo: string | null; operador: string }[];
   banco: { ligado: boolean; ok: boolean; erro: string | null; gravacoes: number };
 }
+
+/** Benchmark ao vivo: previsão congelada x chegada real. */
+export interface PrevisaoCongelada {
+  id: string;
+  lote: string;
+  congelado_em: string;
+  linha: string;
+  stop_id: string;
+  stop_name: string;
+  id_veiculo: string;
+  destino: string;
+  p10: string;
+  p50: string;
+  p90: string;
+  chegada_real: string | null;
+  status: "aguardando" | "chegou" | "sem_chegada";
+  horizonte_min: number;
+  erro_s: number | null;
+  acertou: boolean | null;
+  dentro_da_faixa: boolean | null;
+}
+
+export interface ResumoBenchmark {
+  agora: string;
+  congeladas: number;
+  aguardando: number;
+  chegaram: number;
+  sem_chegada: number;
+  dentro_2min: number | null;
+  dentro_da_faixa: number | null;
+  erro_mediano_s: number | null;
+  vies_s: number | null;
+  por_horizonte: { horizonte: string; amostras: number; dentro_2min: number | null }[];
+  por_linha: { linha: string; amostras: number; dentro_2min: number | null }[];
+  referencias: { linha_de_base: number; regra_de_bolso: number; meta_prefeitura: number };
+  lotes: { lote: string; congelado_em: string; linha: string; stop_id: string; stop_name: string; previsoes: PrevisaoCongelada[] }[];
+}

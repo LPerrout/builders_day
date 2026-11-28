@@ -135,6 +135,28 @@ CREATE TABLE IF NOT EXISTS gps_gravado (
 CREATE INDEX IF NOT EXISTS gps_gravado_minuto_idx ON gps_gravado (minuto_recebido);
 CREATE INDEX IF NOT EXISTS gps_gravado_linha_idx  ON gps_gravado (linha, minuto_recebido);
 
+-- Benchmark ao vivo: previsão congelada (o que a plataforma disse) x chegada real observada depois.
+CREATE TABLE IF NOT EXISTS previsoes_congeladas (
+    id            text PRIMARY KEY,
+    lote          text NOT NULL,
+    congelado_em  timestamptz NOT NULL,
+    linha         text NOT NULL,
+    stop_id       text NOT NULL,
+    stop_name     text,
+    id_veiculo    text NOT NULL,
+    destino       text,
+    p10           timestamptz NOT NULL,
+    p50           timestamptz NOT NULL,
+    p90           timestamptz NOT NULL,
+    horizonte_min double precision NOT NULL,
+    chegada_real  timestamptz,
+    erro_s        integer,                -- chegada_real − p50 (+ = chegou depois do previsto)
+    status        text NOT NULL,          -- aguardando | chegou | sem_chegada
+    resolvido_em  timestamptz
+);
+CREATE INDEX IF NOT EXISTS previsoes_congeladas_em_idx ON previsoes_congeladas (congelado_em);
+CREATE INDEX IF NOT EXISTS previsoes_congeladas_linha_idx ON previsoes_congeladas (linha, congelado_em);
+
 -- Série temporal da operação: uma foto por minuto.
 CREATE TABLE IF NOT EXISTS metricas_snapshot (
     em                          timestamptz PRIMARY KEY,

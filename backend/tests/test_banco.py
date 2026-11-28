@@ -182,3 +182,28 @@ def test_gps_gravado_respeita_a_regra_de_nao_ver_o_futuro(url):
     assert set(vistos) == {"V1", "V3"}
     assert vistos["V1"]["lat"] == -22.9  # a posição mais nova de V1 ainda não tinha chegado em t
     assert [r["id_veiculo"] for r in banco.registros_disponiveis(t, linha="629")] == ["V3"]
+
+
+def test_benchmark_grava_e_volta_depois_do_reinicio(url):
+    from app.servicos.benchmark import Benchmark
+    from tests.test_benchmark import T as TB
+    from tests.test_benchmark import passou, previsao
+
+    repo, bench = Repositorio(), Benchmark()
+    banco = Banco(url, repo, agora=lambda: AGORA)
+    banco.benchmark = bench
+    banco.preparar()
+    bench.congelar(previsao(("A", 4), ("B", 12)), TB)
+    bench.registrar_passagens([passou("A", "P1", 5)])
+    banco.sincronizar()
+    assert _consulta(url, "SELECT id_veiculo, status, erro_s FROM previsoes_congeladas ORDER BY id_veiculo") == [
+        ("A", "chegou", 60),
+        ("B", "aguardando", None),
+    ]
+
+    novo = Banco(url, Repositorio(), agora=lambda: AGORA)
+    novo.preparar()
+    outro = Benchmark()
+    outro.carregar(novo.carregar_benchmark())
+    assert outro.registrar_passagens([passou("B", "P1", 13)]) == 1  # a pendente segue sendo conferida
+    assert outro.resumo(TB + timedelta(minutes=14))["chegaram"] == 2

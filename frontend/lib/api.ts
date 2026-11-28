@@ -11,6 +11,8 @@ import type {
   MapaPonto,
   Metricas,
   PainelMetricas,
+  PrevisaoCongelada,
+  ResumoBenchmark,
   NivelAviso,
   Previsao,
   RegistroDecisao,
@@ -78,6 +80,9 @@ export const api = {
   decisoes: () => req<RegistroDecisao[]>("/decisoes", op),
   metricas: () => req<Metricas>("/metricas", op),
   painel: (horas = 6) => req<PainelMetricas>(`/metricas/painel?horas=${horas}`, op),
+  benchmark: () => req<ResumoBenchmark>("/benchmark", op),
+  congelar: (linha: string, stop_id: string) =>
+    req<{ lote: string; previsoes: PrevisaoCongelada[] }>("/benchmark/congelar", { ...op, method: "POST", body: JSON.stringify({ linha, stop_id }) }),
   cidade: () => req<Cidade>("/cidade", op),
   mapaLinha: (linha: string, stop_id?: string | null) =>
     req<MapaLinha>(`/linhas/${encodeURIComponent(linha)}/mapa${stop_id ? `?stop_id=${encodeURIComponent(stop_id)}` : ""}`, op),

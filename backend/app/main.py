@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 from contextlib import asynccontextmanager
 from datetime import timedelta
 
@@ -55,6 +56,9 @@ async def ciclo_de_vida(_: FastAPI):
     if config.database_url and not config.mock:
         _ligar_banco()  # antes dos agentes: a Sentinela continua a numeração dos casos gravados
     tarefa_metricas = asyncio.create_task(_fotografar_metricas())
+    tarefa_benchmark = (
+        asyncio.create_task(_congelar_automatico()) if config.fontes_ao_vivo and not config.mock else None
+    )
     if config.mock:
         casos_exemplo.semear(estado.repositorio, estado.relogio.agora())
     else:
@@ -62,12 +66,13 @@ async def ciclo_de_vida(_: FastAPI):
         # (GPS ao vivo; replay do 21/11 com SENTINELA_FONTE=replay)
         estado.orquestrador = montar(estado, config)
         if estado.orquestrador is not None:
+            estado.orquestrador.ao_passagens = estado.benchmark.registrar_passagens  # chegada real das previsões
             tarefa_agentes = asyncio.create_task(estado.orquestrador.rodar())
         else:
             log.warning("MOCK=false, mas o orquestrador não subiu (veja os avisos acima)")
     tarefa_bot = iniciar_bot_telegram()  # bot do passageiro, se houver TELEGRAM_BOT_TOKEN
     yield
-    for tarefa in (tarefa_agentes, tarefa_bot, tarefa_metricas):
+    for tarefa in (tarefa_agentes, tarefa_bot, tarefa_metricas, tarefa_benchmark):
         if tarefa is not None:
             tarefa.cancel()
     if estado.banco is not None:
@@ -83,15 +88,39 @@ def _ligar_banco() -> None:
         banco.carregar()
         desde = estado.relogio.agora() - timedelta(hours=24)
         estado.historico_metricas.carregar(banco.historico_metricas(desde))
+        estado.benchmark.carregar(banco.carregar_benchmark())
     except Exception as e:  # noqa: BLE001
         log.error("banco indisponível, seguindo só em memória: %s", e)
         return
     estado.repositorio.ao_mudar = banco.avisar
+    estado.benchmark.ao_mudar = banco.avisar
+    banco.benchmark = estado.benchmark
     if config.fontes_ao_vivo:
         frota.gravador = banco.gravar_gps  # cada leitura do GPS fica gravada (base do modo histórico)
     banco.iniciar()
     estado.banco = banco
     log.info("banco ligado: gravando casos, decisões, avisos e métricas no PostgreSQL")
+
+
+async def _congelar_automatico() -> None:
+    """Benchmark contínuo: a cada BENCHMARK_MIN minutos, congela a previsão das linhas de destaque no ponto do meio
+    de cada sentido. A chegada real é conferida sozinha quando o ônibus passa."""
+    intervalo = max(1, int(os.getenv("BENCHMARK_MIN", "5"))) * 60
+    await asyncio.to_thread(gtfs.pronto.wait, 300)
+    while True:
+        await asyncio.sleep(intervalo)
+        agora = estado.relogio.agora()
+        for linha in config.linhas_destaque:
+            for t in gtfs.tracados_da_linha(linha):
+                if len(t.paradas) < 3:
+                    continue
+                ponto = t.paradas[len(t.paradas) // 2].stop_id
+                try:
+                    previsao = await asyncio.to_thread(estado.previsao.prever, linha, ponto, agora)
+                    if previsao is not None and previsao.veiculos:
+                        estado.benchmark.congelar(previsao, agora)
+                except Exception:  # noqa: BLE001
+                    log.exception("benchmark: falha ao congelar %s em %s", linha, ponto)
 
 
 async def _fotografar_metricas() -> None:
