@@ -10,7 +10,7 @@ type Filtro = "aguardando" | "ia" | "encerrados" | "todos";
 
 const FILTROS: { id: Filtro; rotulo: string; casa: (c: CasoResumo) => boolean }[] = [
   { id: "aguardando", rotulo: "Aguardando você", casa: (c) => STATUS_DECIDIVEL.has(c.status) },
-  { id: "ia", rotulo: "IA trabalhando", casa: (c) => STATUS_IA_TRABALHANDO.has(c.status) },
+  { id: "ia", rotulo: "Em análise", casa: (c) => STATUS_IA_TRABALHANDO.has(c.status) },
   { id: "encerrados", rotulo: "Encerrados", casa: (c) => !STATUS_DECIDIVEL.has(c.status) && !STATUS_IA_TRABALHANDO.has(c.status) },
   { id: "todos", rotulo: "Todos", casa: () => true },
 ];
