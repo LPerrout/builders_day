@@ -162,7 +162,7 @@ class Investigador:
                 prazo_s=PRAZO_S,
                 agora=self.agora,
                 prefixo_recibo=prefixo,
-                max_tokens=3000,
+                max_tokens=6000,  # com 3000 a resposta final cortava (raciocínio + JSON) e refazia: ~25 s a mais
             )
         except ErroLLM as e:
             self._falhou(caso, f"O Investigador não respondeu: {e}")
