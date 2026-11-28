@@ -145,6 +145,11 @@ class BotTelegram:
             except Exception as e:  # noqa: BLE001
                 log.error("bot do Telegram não ligou (token inválido?): %s", e)
                 return
+            try:
+                # com webhook registrado (ex.: teste com o mesmo token), o getUpdates devolve 409 para sempre
+                await self._chamar(http, "deleteWebhook")
+            except Exception as e:  # noqa: BLE001
+                log.warning("não consegui apagar o webhook do bot: %s", e)
             while True:
                 try:
                     await self.puxar(http)
@@ -154,6 +159,9 @@ class BotTelegram:
                     await asyncio.sleep(espera)
                 except (httpx.HTTPError, ValueError) as e:
                     log.warning("falha de rede com o Telegram (%s): %s", type(e).__name__, e)
+                    await asyncio.sleep(5)
+                except Exception:  # noqa: BLE001 - erro inesperado não pode desligar o bot em silêncio
+                    log.exception("erro inesperado no laço do bot do Telegram")
                     await asyncio.sleep(5)
 
 
