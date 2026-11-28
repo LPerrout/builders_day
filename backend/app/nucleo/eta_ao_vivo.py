@@ -85,7 +85,7 @@ class PrevisaoAoVivo:
             for p in t.paradas:
                 if (p.stop_id, t.destino) not in vistos:
                     vistos.add((p.stop_id, t.destino))
-                    pontos.append(Ponto(stop_id=p.stop_id, stop_name=p.nome, sentido=t.destino))
+                    pontos.append(Ponto(stop_id=p.stop_id, stop_name=p.nome, sentido=t.destino, lat=p.lat, lon=p.lon))
         return LinhaDemo(linha=linha, nome=tracados[0].nome_linha, pontos=pontos)
 
     def prever(self, linha: str, stop_id: str, agora: datetime) -> Previsao | None:

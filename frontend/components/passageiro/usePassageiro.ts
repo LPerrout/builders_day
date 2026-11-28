@@ -15,6 +15,7 @@ export function usePassageiro(linhaInicial: string, pontoInicial: string) {
   const [avisos, setAvisos] = useState<Aviso[]>([]);
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(true);
+  const [atualizadoEm, setAtualizadoEm] = useState<number | null>(null);
 
   useEffect(() => {
     api
@@ -50,6 +51,7 @@ export function usePassageiro(linhaInicial: string, pontoInicial: string) {
       setAvisos(a);
       setMapa(m);
       setErro(null);
+      setAtualizadoEm(Date.now());
     } catch (e) {
       setErro(e instanceof ErroApi ? e.message : "Previsão indisponível agora.");
     } finally {
@@ -71,5 +73,5 @@ export function usePassageiro(linhaInicial: string, pontoInicial: string) {
   }, [atualizar]);
 
   const pontoAtual = detalheLinha?.pontos.find((p) => p.stop_id === ponto) ?? null;
-  return { linhas, linha, setLinha, detalheLinha, ponto, setPonto, pontoAtual, previsao, mapa, avisos, erro, carregando };
+  return { linhas, linha, setLinha, detalheLinha, ponto, setPonto, pontoAtual, previsao, mapa, avisos, erro, carregando, atualizadoEm };
 }

@@ -110,6 +110,8 @@ class Ponto(BaseModel):
     stop_id: str
     stop_name: str
     sentido: str
+    lat: float | None = None
+    lon: float | None = None
 
 
 class LinhaDemo(BaseModel):
@@ -178,6 +180,7 @@ class CasoResumo(BaseModel):
     atualizado_em: datetime
     confianca: float | None = None
     risco: float | None = None
+    progresso: list[str] = Field(default_factory=list, description="Etapas dos agentes, em ordem, para o card da fila")
 
 
 class CasoDetalhe(CasoResumo):
@@ -200,6 +203,8 @@ class DecisaoEntrada(BaseModel):
 
     decisao: DecisaoHumana
     texto_final: str | None = Field(None, max_length=280)
+    nivel: NivelAviso | None = Field(None, description="Ao ajustar, o operador pode mudar o nível do aviso")
+    motivo: str | None = Field(None, max_length=120, description="Obrigatório ao rejeitar")
 
 
 class Decisao(BaseModel):
@@ -207,6 +212,8 @@ class Decisao(BaseModel):
     operador: str
     decidido_em: datetime
     texto_final: str | None = None
+    nivel: NivelAviso | None = None
+    motivo: str | None = None
 
 
 class Aviso(BaseModel):
@@ -233,6 +240,9 @@ class Metricas(BaseModel):
     meta_concordancia: float = 0.85
     previsao_dentro_2min: float | None = None
     previsao_amostras: int = 0
+    aguardando_operador: int = 0
+    casos_hoje_por_tipo: dict[str, int] = {}
+    tempo_medio_etapa_ms: dict[str, float] = {}
 
 
 class RegraManual(BaseModel):

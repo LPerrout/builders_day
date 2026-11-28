@@ -10,7 +10,9 @@ import type {
   MapaLinha,
   MapaPonto,
   Metricas,
+  NivelAviso,
   Previsao,
+  RegistroDecisao,
   Relogio,
 } from "./tipos";
 
@@ -66,12 +68,13 @@ export const api = {
   // operador (exige login)
   casos: () => req<CasoResumo[]>("/casos", op),
   caso: (id: string) => req<CasoDetalhe>(`/casos/${encodeURIComponent(id)}`, op),
-  decidir: (id: string, decisao: DecisaoHumana, texto_final?: string) =>
+  decidir: (id: string, decisao: DecisaoHumana, extra: { texto_final?: string; nivel?: NivelAviso; motivo?: string } = {}) =>
     req<CasoDetalhe>(`/casos/${encodeURIComponent(id)}/decisao`, {
       ...op,
       method: "POST",
-      body: JSON.stringify({ decisao, texto_final: texto_final || null }),
+      body: JSON.stringify({ decisao, texto_final: extra.texto_final || null, nivel: extra.nivel ?? null, motivo: extra.motivo || null }),
     }),
+  decisoes: () => req<RegistroDecisao[]>("/decisoes", op),
   metricas: () => req<Metricas>("/metricas", op),
   cidade: () => req<Cidade>("/cidade", op),
   mapaLinha: (linha: string, stop_id?: string | null) =>

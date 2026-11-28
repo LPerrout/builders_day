@@ -106,6 +106,8 @@ class FrotaAoVivo:
         threading.Thread(target=self._laco, name="frota-ao-vivo", daemon=True).start()
 
     def _laco(self) -> None:
+        # sem o GTFS não dá para saber a linha nem o traçado de cada ônibus: espera ele carregar
+        gtfs.pronto.wait(timeout=300)
         while True:
             self.atualizar()
             time.sleep(INTERVALO_S)

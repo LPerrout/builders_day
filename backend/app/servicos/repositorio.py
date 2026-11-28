@@ -34,6 +34,33 @@ STATUS_ABERTOS = {
 STATUS_DECIDIVEIS = {StatusCaso.aguardando_operador, StatusCaso.contestado, StatusCaso.nao_verificado}
 
 
+NOMES_ETAPA = {
+    "sentinela": "Sentinela detectou",
+    "investigador": "Investigador",
+    "recibos": "Provas checadas",
+    "critico": "Crítico",
+    "politica": "Encaminhado",
+    "operador": "Operador decidiu",
+}
+
+
+def progresso(caso: CasoDetalhe) -> list[str]:
+    """Resumo das etapas para o card da fila: quem já trabalhou no caso, em ordem."""
+    etapas: list[str] = []
+    ferramentas = sum(1 for p in caso.passos if p.agente == "investigador")
+    for p in caso.passos:
+        nome = NOMES_ETAPA.get(p.agente, p.agente)
+        if p.agente == "investigador":
+            nome = f"Investigador ({ferramentas} consultas)"
+        elif p.agente == "critico" and caso.parecer:
+            nome = f"Crítico {caso.parecer.veredito.value.replace('_', ' ')}"
+        if not etapas or etapas[-1] != nome:
+            etapas.append(nome)
+    if caso.status.value in ("investigando", "em_revisao") and caso.etapa_atual:
+        etapas.append(f"{NOMES_ETAPA.get(caso.etapa_atual, caso.etapa_atual)} trabalhando…")
+    return etapas
+
+
 class CasoNaoEncontrado(LookupError):
     pass
 
@@ -64,7 +91,10 @@ class Repositorio:
         casos.sort(
             key=lambda c: (c.status not in STATUS_ABERTOS, ordem[c.prioridade.value], -c.detectado_em.timestamp())
         )
-        return [CasoResumo(**c.model_dump(include=set(CasoResumo.model_fields))) for c in casos]
+        return [
+            CasoResumo(**{**c.model_dump(include=set(CasoResumo.model_fields)), "progresso": progresso(c)})
+            for c in casos
+        ]
 
     def obter_caso(self, id_caso: str) -> CasoDetalhe:
         with self._lock:
@@ -92,14 +122,20 @@ class Repositorio:
                 raise DecisaoInvalida(f"O caso está em '{caso.status.value}' e não aguarda decisão.")
             if entrada.decisao is DecisaoHumana.ajustou and not (entrada.texto_final or "").strip():
                 raise DecisaoInvalida("Para ajustar, envie o texto final do aviso.")
+            if entrada.decisao is DecisaoHumana.rejeitou and not (entrada.motivo or "").strip():
+                raise DecisaoInvalida("Para rejeitar, informe o motivo.")
 
             texto = (entrada.texto_final or "").strip() or (caso.dossie.texto_sugerido if caso.dossie else None)
             nivel = caso.dossie.nivel_sugerido if caso.dossie else NivelAviso.nenhum
+            if entrada.decisao is DecisaoHumana.ajustou and entrada.nivel is not None:
+                nivel = entrada.nivel
             caso.decisao = Decisao(
                 decisao=entrada.decisao,
                 operador=operador,
                 decidido_em=agora,
                 texto_final=texto if entrada.decisao is not DecisaoHumana.rejeitou else entrada.texto_final,
+                nivel=nivel if entrada.decisao is not DecisaoHumana.rejeitou else None,
+                motivo=(entrada.motivo or "").strip() or None,
             )
 
             aviso: Aviso | None = None
@@ -159,7 +195,18 @@ class Repositorio:
         concordam = sum(1 for c in decididos if c.decisao and c.decisao.decisao is not DecisaoHumana.rejeitou)
         uma_hora = agora - timedelta(hours=1)
         para_operador = sum(1 for c in casos if c.motivo_humano and c.detectado_em >= uma_hora)
+        por_tipo: dict[str, int] = {}
+        tempos: dict[str, list[int]] = {}
+        for c in casos:
+            if c.detectado_em.date() == agora.date():
+                por_tipo[c.tipo.value] = por_tipo.get(c.tipo.value, 0) + 1
+            for p in c.passos:
+                if p.ms is not None:
+                    tempos.setdefault(p.agente, []).append(p.ms)
         return Metricas(
+            aguardando_operador=sum(1 for c in casos if c.status in STATUS_DECIDIVEIS and c.decisao is None),
+            casos_hoje_por_tipo=por_tipo,
+            tempo_medio_etapa_ms={k: round(sum(v) / len(v)) for k, v in tempos.items()},
             casos_abertos=sum(1 for c in casos if c.status in STATUS_ABERTOS),
             casos_para_operador_ultima_hora=para_operador,
             decisoes_total=len(decididos),

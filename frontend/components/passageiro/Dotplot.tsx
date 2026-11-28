@@ -7,8 +7,15 @@ export function Dotplot({ quantis, corte, maxMin }: { quantis: number[]; corte: 
   const x1 = 304;
   const base = 84;
   const pxMin = (x1 - x0) / maxMin;
-  const r = Math.min(6.5, pxMin * 0.42);
-  const passo = r * 2 + 1.5;
+  // a pilha mais alta precisa caber no gráfico: encolhe os pontos se for preciso
+  const altura: Record<number, number> = {};
+  quantis.forEach((q) => {
+    const b = Math.min(maxMin - 1, Math.max(0, Math.floor(q)));
+    altura[b] = (altura[b] ?? 0) + 1;
+  });
+  const maiorPilha = Math.max(1, ...Object.values(altura));
+  const r = Math.min(6.5, pxMin * 0.42, (base - 8) / (maiorPilha * 2 + 0.3));
+  const passo = r * 2 + Math.min(1.5, r * 0.25);
   const pilhas: Record<number, number> = {};
   const pontos = quantis.map((q) => {
     const b = Math.min(maxMin - 1, Math.max(0, Math.floor(q)));

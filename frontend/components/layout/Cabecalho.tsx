@@ -17,7 +17,7 @@ export function Cabecalho() {
 
   useEffect(() => setOperador(lerSessao()?.nome ?? null), [caminho]);
 
-  const modo = !estado ? "Conectando…" : estado.modo === "replay" ? `Simulação · ${estado.janela_replay ?? "dados gravados"}` : "Ao vivo";
+  const replay = estado?.modo === "replay";
 
   function sair() {
     encerrarSessao();
@@ -28,11 +28,11 @@ export function Cabecalho() {
     <>
       <header className="cabecalho">
         <Link href="/" className="marca" aria-label="onda, página inicial">
-          <Simbolo />
+          <Simbolo cor="#FFFFFF" />
           <span>onda</span>
         </Link>
         <nav className="abas" aria-label="Telas">
-          <Link href="/" aria-current={caminho === "/" ? "page" : undefined}>
+          <Link href="/" aria-current={caminho !== "/passageiro" ? "page" : undefined}>
             Central do operador
           </Link>
           <Link href="/passageiro" aria-current={caminho === "/passageiro" ? "page" : undefined}>
@@ -40,11 +40,16 @@ export function Cabecalho() {
           </Link>
         </nav>
         <div className="relogio">
-          <span className="modo">{modo}</span>
+          {estado && (
+            <span className={`selo-modo ${replay ? "replay" : "vivo"}`} title={replay ? `Horário simulado: ${estado.janela_replay ?? "dados gravados"}` : "Dados em tempo real"}>
+              {replay ? "REPLAY" : "AO VIVO"}
+            </span>
+          )}
+          {replay && <span className="janela-replay">{estado?.janela_replay}</span>}
           <span className="hora" aria-label="Horário do sistema, hora do Rio">
             {agora ? horaSeg(agora) : "--:--:--"}
           </span>
-          {operador && caminho === "/" && (
+          {operador && caminho !== "/passageiro" && (
             <span className="operador">
               {operador}
               <button className="botao-link" onClick={sair}>
@@ -54,7 +59,7 @@ export function Cabecalho() {
           )}
         </div>
       </header>
-      {estado?.dados_de_exemplo && caminho === "/" && (
+      {estado?.dados_de_exemplo && caminho !== "/passageiro" && (
         <div className="faixa-exemplo" role="note">
           Os casos da fila são de exemplo (a detecção e os agentes estão sendo ligados). Mapa, ônibus, chuva e previsão são dados reais, ao vivo.
         </div>

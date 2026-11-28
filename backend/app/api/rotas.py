@@ -153,6 +153,34 @@ def post_decisao(id_caso: str, entrada: DecisaoEntrada, op: Operador = Depends(o
     return caso
 
 
+@operador.get("/decisoes")
+def get_decisoes() -> list[dict]:
+    """Registro de decisões: o que a IA sugeriu, o que o operador decidiu, quem e quando."""
+    linhas = []
+    for c in estado.repositorio.todos_os_casos():
+        if c.decisao is None:
+            continue
+        linhas.append(
+            {
+                "id_caso": c.id,
+                "linha": c.linha,
+                "tipo": c.tipo.value,
+                "titulo": c.titulo,
+                "sugestao_ia": (c.dossie.nivel_sugerido.value if c.dossie else "nenhum"),
+                "texto_sugerido": c.dossie.texto_sugerido if c.dossie else None,
+                "confianca_ia": c.parecer.confianca if c.parecer else None,
+                "decisao": c.decisao.decisao.value,
+                "texto_final": c.decisao.texto_final,
+                "motivo": c.decisao.motivo,
+                "operador": c.decisao.operador,
+                "decidido_em": c.decisao.decidido_em,
+                "modelo_investigador": c.dossie.modelo if c.dossie else None,
+                "modelo_triagem": c.parecer.modelo if c.parecer else None,
+            }
+        )
+    return sorted(linhas, key=lambda x: x["decidido_em"], reverse=True)
+
+
 @operador.get("/metricas", response_model=Metricas)
 def get_metricas() -> Metricas:
     return estado.repositorio.metricas(estado.relogio.agora())

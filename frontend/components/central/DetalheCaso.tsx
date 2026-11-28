@@ -16,7 +16,7 @@ import { MapaOperacao } from "./MapaOperacao";
  * Caso aberto, na ordem em que o operador pensa:
  * o que aconteceu → onde (mapa ao vivo) → o que a IA encontrou e a revisão → decidir → contexto e frota → histórico.
  */
-export function DetalheCaso({ caso, onDecidido }: { caso: CasoDetalhe; onDecidido: () => void }) {
+export function DetalheCaso({ caso, onDecidido }: { caso: CasoDetalhe; onDecidido: (mensagem: string) => void }) {
   const [mapa, setMapa] = useState<MapaLinha | null>(null);
   const anormal = caso.observado_min != null && caso.normal_min != null && caso.observado_min > caso.normal_min * 2;
   const podeDecidir = STATUS_DECIDIVEL.has(caso.status) && !caso.decisao;
@@ -29,12 +29,24 @@ export function DetalheCaso({ caso, onDecidido }: { caso: CasoDetalhe; onDecidid
           <Etiqueta>{TIPO[caso.tipo]}</Etiqueta>
           <Etiqueta tom={caso.status === "publicado" ? "ok" : "neutro"}>{STATUS[caso.status]}</Etiqueta>
         </div>
-        <h1>{caso.titulo}</h1>
-        <p className="secundario">
-          Linha {caso.linha}
-          {caso.sentido ? `, sentido ${caso.sentido}` : ""}
-          {caso.stop_name ? `, no ponto ${caso.stop_name}` : ""}. Detectado às {horaSeg(caso.detectado_em)}.
-        </p>
+        <div className="resumo-caso">
+          <span className="letreiro-linha">{caso.linha}</span>
+          <div className="resumo-texto">
+            <h1>{caso.titulo}</h1>
+            <p className="secundario">
+              {caso.sentido ? `Sentido ${caso.sentido}. ` : ""}
+              {caso.id_veiculo ? `Veículo ${caso.id_veiculo}. ` : ""}Detectado às {horaSeg(caso.detectado_em)}.
+            </p>
+          </div>
+          {caso.stop_name && (
+            <span className="placa pequena" aria-label={`Ponto ${caso.stop_name}`}>
+              <span className="placa-in">
+                <span className="tipo">Ponto</span>
+                <span className="nome">{caso.stop_name}</span>
+              </span>
+            </span>
+          )}
+        </div>
         <div className="numeros">
           {caso.observado_min != null && (
             <div className={`numero${anormal ? " anormal" : ""}`}>
@@ -64,6 +76,18 @@ export function DetalheCaso({ caso, onDecidido }: { caso: CasoDetalhe; onDecidid
             <div className="numero">
               <span>Ônibus da linha agora</span>
               <b>{mapa.resumo_frota.total}</b>
+            </div>
+          )}
+          {caso.confianca != null && (
+            <div className="numero">
+              <span>Confiança da IA</span>
+              <b>{pct(caso.confianca)}</b>
+            </div>
+          )}
+          {caso.risco != null && (
+            <div className={`numero${caso.risco >= 0.5 ? " anormal" : ""}`}>
+              <span>Risco</span>
+              <b>{caso.risco >= 0.5 ? "Alto" : "Baixo"}</b>
             </div>
           )}
         </div>
@@ -106,7 +130,7 @@ export function DetalheCaso({ caso, onDecidido }: { caso: CasoDetalhe; onDecidid
           )}
 
           {caso.parecer && (
-            <section className="cartao" aria-label="Revisão independente">
+            <section className={`cartao${caso.parecer.veredito !== "confirma" ? " contestou" : ""}`} aria-label="Revisão independente">
               <div className="cartao-cab">
                 <h2>Revisão independente</h2>
                 <span className="terciario">outro modelo de IA · {caso.parecer.modelo}</span>
@@ -120,6 +144,11 @@ export function DetalheCaso({ caso, onDecidido }: { caso: CasoDetalhe; onDecidid
                   <b>{VEREDITO[caso.parecer.veredito]}.</b> {caso.parecer.motivos}
                 </p>
               </div>
+              {caso.parecer.furo_encontrado && (
+                <p className="furo">
+                  <b>Furo encontrado:</b> {caso.parecer.furo_encontrado}
+                </p>
+              )}
             </section>
           )}
         </div>
@@ -134,8 +163,8 @@ export function DetalheCaso({ caso, onDecidido }: { caso: CasoDetalhe; onDecidid
               <div className="cartao-corpo">
                 <p>
                   {caso.decisao.operador}{" "}
-                  {caso.decisao.decisao === "rejeitou" ? "rejeitou o alerta" : caso.decisao.decisao === "ajustou" ? "editou e publicou o aviso" : "aprovou o aviso"} às{" "}
-                  {horaSeg(caso.decisao.decidido_em)}.
+                  {caso.decisao.decisao === "rejeitou" ? "rejeitou o alerta" : caso.decisao.decisao === "ajustou" ? "ajustou o aviso" : "aceitou a sugestão"} às{" "}
+                  {horaSeg(caso.decisao.decidido_em)}.{caso.decisao.motivo ? ` Motivo: ${caso.decisao.motivo}.` : ""}
                 </p>
                 {caso.decisao.texto_final && caso.decisao.decisao !== "rejeitou" && <p className="aviso-sugerido">{caso.decisao.texto_final}</p>}
                 {caso.status === "publicado" && (

@@ -19,6 +19,8 @@ export interface PropsMapa {
   rotuloFoco?: string;
   /** muda quando o assunto do mapa muda (outra linha/ponto): reenquadra a vista */
   chaveVista: string;
+  /** "linha": mostra o trajeto inteiro (operador). "foco": o ponto e os ônibus chegando (passageiro). */
+  enquadrar?: "linha" | "foco";
   altura?: number;
 }
 
@@ -56,15 +58,15 @@ function iconeChuva(L: typeof Leaflet, e: EstacaoChuva) {
 }
 
 /** Mapa do Leaflet carregado só no navegador. Redesenha as camadas quando os dados mudam. */
-export function Mapa({ tracados, paradas, veiculos, chuva = [], foco, rotuloFoco, chaveVista, altura = 420 }: PropsMapa) {
+export function Mapa({ tracados, paradas, veiculos, chuva = [], foco, rotuloFoco, chaveVista, altura = 420, enquadrar = "linha" }: PropsMapa) {
   const elemento = useRef<HTMLDivElement>(null);
   const mapa = useRef<Leaflet.Map | null>(null);
   const camadas = useRef<Leaflet.LayerGroup | null>(null);
   const leaflet = useRef<typeof Leaflet | null>(null);
   const vista = useRef<string | null>(null);
   // o desenho sempre lê as props mais recentes: os dados podem chegar antes do Leaflet terminar de carregar
-  const props = useRef({ tracados, paradas, veiculos, chuva, foco, rotuloFoco, chaveVista });
-  props.current = { tracados, paradas, veiculos, chuva, foco, rotuloFoco, chaveVista };
+  const props = useRef({ tracados, paradas, veiculos, chuva, foco, rotuloFoco, chaveVista, enquadrar });
+  props.current = { tracados, paradas, veiculos, chuva, foco, rotuloFoco, chaveVista, enquadrar };
 
   useEffect(() => {
     let cancelado = false;
@@ -72,7 +74,7 @@ export function Mapa({ tracados, paradas, veiculos, chuva = [], foco, rotuloFoco
       const L = (await import("leaflet")).default;
       if (cancelado || !elemento.current || mapa.current) return;
       leaflet.current = L;
-      const m = L.map(elemento.current, { zoomControl: true, attributionControl: true }).setView([-22.9, -43.3], 11);
+      const m = L.map(elemento.current, { zoomControl: true, attributionControl: true, zoomSnap: 0.25 }).setView([-22.9, -43.3], 11);
       // OpenStreetMap: aberto, com atribuição. O CSS deixa o fundo em cinza para os dados se destacarem.
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
@@ -100,7 +102,7 @@ export function Mapa({ tracados, paradas, veiculos, chuva = [], foco, rotuloFoco
     const m = mapa.current;
     const g = camadas.current;
     if (!L || !m || !g) return;
-    const { tracados, paradas, veiculos, chuva, foco, rotuloFoco, chaveVista } = props.current;
+    const { tracados, paradas, veiculos, chuva, foco, rotuloFoco, chaveVista, enquadrar } = props.current;
     g.clearLayers();
 
     for (const t of [...tracados].sort((a, b) => Number(a.destaque) - Number(b.destaque))) {
@@ -136,11 +138,17 @@ export function Mapa({ tracados, paradas, veiculos, chuva = [], foco, rotuloFoco
 
     if (vista.current !== chaveVista) {
       const limites = L.latLngBounds([]);
-      tracados.filter((t) => t.destaque).forEach((t) => t.pontos.forEach((p) => limites.extend(p)));
-      if (!limites.isValid()) tracados.forEach((t) => t.pontos.forEach((p) => limites.extend(p)));
+      if (enquadrar === "foco" && foco) {
+        limites.extend([foco.lat, foco.lon]);
+        veiculos.forEach((v) => limites.extend([v.lat, v.lon]));
+        if (veiculos.length === 0) limites.extend(L.latLng(foco.lat, foco.lon).toBounds(1500));
+      } else {
+        tracados.filter((t) => t.destaque).forEach((t) => t.pontos.forEach((p) => limites.extend(p)));
+        if (!limites.isValid()) tracados.forEach((t) => t.pontos.forEach((p) => limites.extend(p)));
+      }
       if (limites.isValid()) {
         m.invalidateSize();
-        m.fitBounds(limites.pad(0.02), { maxZoom: 16 });
+        m.fitBounds(limites.pad(0.06), { maxZoom: 16 });
         vista.current = chaveVista;
       }
     }

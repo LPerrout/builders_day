@@ -77,3 +77,22 @@ def test_previsao_exemplo_tem_20_quantis_ordenados():
         q = p["veiculos"][0]["quantis_min"]
         assert len(q) == 20 and q == sorted(q)
         assert c.get("/previsao", params={"linha": "999", "stop_id": "x"}).status_code == 404
+
+
+def test_rejeitar_exige_motivo_e_registra():
+    with TestClient(app) as c:
+        h = entrar(c)
+        assert c.post("/casos/EX-0001/decisao", headers=h, json={"decisao": "rejeitou"}).status_code == 409
+        r = c.post("/casos/EX-0001/decisao", headers=h, json={"decisao": "rejeitou", "motivo": "ruído de GPS"})
+        assert r.status_code == 200 and r.json()["decisao"]["motivo"] == "ruído de GPS"
+        registro = c.get("/decisoes", headers=h).json()
+        assert registro[0]["id_caso"] == "EX-0001" and registro[0]["motivo"] == "ruído de GPS"
+
+
+def test_fila_mostra_progresso_dos_agentes_e_contador():
+    with TestClient(app) as c:
+        h = entrar(c)
+        caso = next(x for x in c.get("/casos", headers=h).json() if x["id"] == "EX-0001")
+        assert caso["progresso"][0] == "Sentinela detectou"
+        assert any(e.startswith("Crítico") for e in caso["progresso"])
+        assert c.get("/metricas", headers=h).json()["aguardando_operador"] >= 1

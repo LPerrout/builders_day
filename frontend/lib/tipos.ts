@@ -48,6 +48,8 @@ export interface Ponto {
   stop_id: string;
   stop_name: string;
   sentido: string;
+  lat: number | null;
+  lon: number | null;
 }
 
 export interface LinhaDemo {
@@ -110,6 +112,7 @@ export interface CasoResumo {
   atualizado_em: string;
   confianca: number | null;
   risco: number | null;
+  progresso: string[];
 }
 
 export interface Decisao {
@@ -117,6 +120,25 @@ export interface Decisao {
   operador: string;
   decidido_em: string;
   texto_final: string | null;
+  nivel: NivelAviso | null;
+  motivo: string | null;
+}
+
+export interface RegistroDecisao {
+  id_caso: string;
+  linha: string;
+  tipo: TipoEvento;
+  titulo: string;
+  sugestao_ia: NivelAviso;
+  texto_sugerido: string | null;
+  confianca_ia: number | null;
+  decisao: DecisaoHumana;
+  texto_final: string | null;
+  motivo: string | null;
+  operador: string;
+  decidido_em: string;
+  modelo_investigador: string | null;
+  modelo_triagem: string | null;
 }
 
 export interface CasoDetalhe extends CasoResumo {
@@ -153,6 +175,9 @@ export interface Metricas {
   meta_concordancia: number;
   previsao_dentro_2min: number | null;
   previsao_amostras: number;
+  aguardando_operador: number;
+  casos_hoje_por_tipo: Record<string, number>;
+  tempo_medio_etapa_ms: Record<string, number>;
 }
 
 // ---------------------------------------------------------------- dados ao vivo (mapa, cidade, fontes)
