@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from enum import Enum
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -150,6 +151,21 @@ class Parecer(BaseModel):
     avaliado_em: datetime | None = None
 
 
+class Recibo(BaseModel):
+    """O que uma ferramenta devolveu de verdade numa execução. `Prova.ref` aponta para `id`.
+
+    É o que torna o dossiê auditável: qualquer prova pode ser aberta e conferida contra o dado original.
+    """
+
+    id: str = Field(description='Ex.: "R3" (Investigador), "C2.1" (Crítico, revisão 2), "R2-1" (2ª investigação)')
+    agente: str
+    rodada: int = 1
+    ferramenta: str
+    argumentos: dict[str, Any]
+    resultado: Any
+    em: datetime
+
+
 class PassoAgente(BaseModel):
     em: datetime
     agente: str  # sentinela | investigador | critico | recibos | politica | operador | aprendiz
@@ -195,6 +211,7 @@ class CasoDetalhe(CasoResumo):
     dossie: Dossie | None = None
     parecer: Parecer | None = None
     passos: list[PassoAgente] = []
+    recibos: list[Recibo] = Field([], description="Dado completo de cada consulta citada nas provas")
     decisao: Decisao | None = None
 
 
@@ -247,6 +264,7 @@ class Metricas(BaseModel):
     aguardando_operador: int = 0
     casos_hoje_por_tipo: dict[str, int] = {}
     tempo_medio_etapa_ms: dict[str, float] = {}
+    # antes × depois do Aprendiz (concordância medida fora dos casos que serviram de treino)
     aceitas_sem_ajuste: float | None = Field(
         None, description="Parcela de decisões 'aceitou' (sem ajuste) sobre o total de decisões"
     )

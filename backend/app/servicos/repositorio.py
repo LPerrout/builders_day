@@ -187,6 +187,11 @@ class Repositorio:
 
     # -------------------------------------------------------------- avisos e manual
 
+    def publicar_aviso(self, aviso: Aviso) -> None:
+        """Aviso publicado sem operador (a política de risco julgou de baixo risco). Fica registrado como os outros."""
+        with self._lock:
+            self._avisos.append(aviso)
+
     def avisos_ativos(self, linha: str | None = None, stop_id: str | None = None) -> list[Aviso]:
         with self._lock:
             avisos = list(self._avisos)

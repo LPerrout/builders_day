@@ -29,7 +29,7 @@ def caso_com_dossie():
 
 
 def critico(cliente, s, normal):
-    return Critico(cliente, "a/m", Ferramentas(s, normal, lambda: AGORA).lista(), agora=lambda: AGORA)
+    return Critico(cliente, "a/m", Ferramentas(s, normal, lambda: AGORA).lista(), agora=lambda: AGORA, votos=1)
 
 
 def test_confirma_com_uma_consulta():

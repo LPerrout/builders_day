@@ -14,7 +14,7 @@ Módulos:
 - normal.py     intervalo e tempo de trecho normais, aprendidos em outros dias
 - exemplo.py    casos de exemplo para destravar a Central
 - llm.py        cliente OpenRouter + laço de ferramentas com recibos (`rodar_agente`)
-- a criar:      investigador.py, critico.py, aprendiz.py, orquestrador.py
+- investigador.py, critico.py, aprendiz.py  os três agentes de IA
 
 Replay da Sentinela num dia do histórico: `python scripts/rodar_sentinela.py` (de dentro de backend/).
 

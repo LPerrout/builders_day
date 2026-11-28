@@ -11,13 +11,15 @@ Mapa do backend (detalhes em docs/ARQUITETURA.md):
 
 from __future__ import annotations
 
+import asyncio
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .agentes import exemplo as casos_exemplo
-from .agentes.orquestrador import Orquestrador
+from .agentes.orquestrador import montar  # registra a fonte "sentinela" em /fontes
 from .api import estado
 from .api.rotas import auth, entregas, operador, passageiro, sistema
 from .config import config
@@ -32,10 +34,20 @@ async def ciclo_de_vida(_: FastAPI):
         gtfs.carrega_em_segundo_plano()  # GTFS da SMTR (traçados e pontos)
         frota.iniciar()  # GTFS-RT da SMTR a cada 30 s
         chuva.iniciar()  # Alerta Rio a cada 2 min
-        Orquestrador(estado.repositorio, estado.eventos).iniciar()  # Sentinela + agentes sobre dados reais
+    tarefa_agentes = None
     if config.mock:
         casos_exemplo.semear(estado.repositorio, estado.relogio.agora())
+    else:
+        # Sentinela + Investigador + Crítico + política + Aprendiz em segundo plano
+        # (GPS ao vivo; replay do 21/11 com SENTINELA_FONTE=replay)
+        estado.orquestrador = montar(estado, config)
+        if estado.orquestrador is not None:
+            tarefa_agentes = asyncio.create_task(estado.orquestrador.rodar())
+        else:
+            logging.getLogger("onda").warning("MOCK=false, mas o orquestrador não subiu (veja os avisos acima)")
     yield
+    if tarefa_agentes is not None:
+        tarefa_agentes.cancel()
 
 
 app = FastAPI(

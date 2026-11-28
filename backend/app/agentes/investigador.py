@@ -17,16 +17,16 @@ from typing import Any
 from pydantic import ValidationError
 
 from ..dominio.modelos import CasoDetalhe, Dossie, NivelAviso, PassoAgente, Prova, StatusCaso
-from .llm import ClienteLLM, ErroLLM, ResultadoAgente, recibos_validos, rodar_agente
+from .llm import ClienteLLM, ErroLLM, ResultadoAgente, guardar_recibos, proxima_rodada, recibos_validos, rodar_agente
 
-MAX_CHAMADAS = 6
+MAX_CHAMADAS = 8
 PRAZO_S = 75.0
 
 SISTEMA = """Você é o Investigador da Torre de Controle, a central que acompanha os ônibus municipais do Rio de Janeiro para a SMTR.
 Uma regra automática (a Sentinela) abriu um caso. Seu trabalho é verificar com dados se o problema é real, explicar a causa mais provável e sugerir se vale avisar o passageiro.
 
 Como trabalhar:
-- Use as ferramentas para checar o caso. Consulte só o necessário: no máximo 6 consultas.
+- Use as ferramentas para checar o caso. Consulte só o necessário: no máximo 8 consultas.
 - Cada resultado de ferramenta vem com um "recibo" (R1, R2...). Toda prova que você citar precisa do recibo de onde ela saiu. Prova sem recibo é descartada.
 - Considere explicações alternativas antes de concluir. As mais comuns nestes dados:
   * falha de GPS: o veículo perde o traçado (22% dos registros vêm sem shape_id) e some das passagens, sem que o ônibus tenha sumido de verdade;
@@ -75,6 +75,14 @@ def _descrever_caso(caso: CasoDetalhe, regras_do_manual: list[str], contestacao:
     if regras_do_manual:
         texto += "\n\nManual operacional (aprendido com decisões do operador):\n" + "\n".join(
             f"- {r}" for r in regras_do_manual
+        )
+    if contestacao and caso.dossie:
+        texto += (
+            "\n\nVocê já investigou este caso e um revisor independente contestou. Seu dossiê anterior:\n"
+            + json.dumps(caso.dossie.model_dump(mode="json", exclude={"modelo"}), ensure_ascii=False)
+            + f"\n\nContestação do revisor: {contestacao}\n"
+            "Verifique especificamente o ponto contestado. Se o revisor tiver razão, mude a conclusão. "
+            "Os recibos antigos não valem mais: cite só recibos desta nova investigação."
         )
     return texto + "\n\nInvestigue e responda com o JSON."
 
@@ -138,6 +146,8 @@ class Investigador:
         """`contestacao`: o furo apontado pelo Crítico, para a segunda (e última) volta."""
         """Investiga e atualiza o caso no lugar. Devolve o resultado bruto (para auditoria) ou None se falhou."""
         caso.status, caso.etapa_atual = StatusCaso.investigando, "investigador"
+        rodada = proxima_rodada(caso, "investigador")
+        prefixo = "R" if rodada == 1 else f"R{rodada}-"  # recibos de outra rodada não se confundem
         caso.atualizado_em = self.agora()
         try:
             resultado = await rodar_agente(
@@ -151,7 +161,7 @@ class Investigador:
                 max_chamadas=MAX_CHAMADAS,
                 prazo_s=PRAZO_S,
                 agora=self.agora,
-                prefixo_recibo="R",
+                prefixo_recibo=prefixo,
                 max_tokens=3000,
             )
         except ErroLLM as e:
@@ -159,6 +169,7 @@ class Investigador:
             return None
 
         caso.passos.extend(resultado.passos)
+        guardar_recibos(caso, resultado, "investigador", rodada, self.agora())
         try:
             resposta = resultado.json()
             dossie = montar_dossie(resposta, resultado)

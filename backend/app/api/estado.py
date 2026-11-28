@@ -14,3 +14,4 @@ repositorio = Repositorio()
 eventos = Canal()
 # Com as fontes ao vivo ligadas, a previsão usa GTFS + GTFS-RT reais; nos testes, o exemplo.
 previsao: ProvedorPrevisao = PrevisaoAoVivo(config.linhas_destaque) if config.fontes_ao_vivo else PrevisaoExemplo()
+orquestrador = None  # preenchido no main.py com MOCK=false: Sentinela + agentes em segundo plano
