@@ -196,8 +196,9 @@ class CasoDetalhe(CasoResumo):
 
 
 class DecisaoEntrada(BaseModel):
+    """O nome do operador vem da sessão autenticada, não do corpo da requisição."""
+
     decisao: DecisaoHumana
-    operador: str = Field(min_length=1, max_length=60)
     texto_final: str | None = Field(None, max_length=280)
 
 

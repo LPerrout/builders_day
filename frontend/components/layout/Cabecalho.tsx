@@ -1,17 +1,28 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { Simbolo } from "@/components/ui/Simbolo";
 import { horaSeg } from "@/lib/formato";
+import { encerrarSessao, lerSessao } from "@/lib/sessao";
 import { useRelogio } from "@/lib/useRelogio";
 
-/** Cabeçalho comum: marca, troca de tela e o relógio do sistema (real ou simulado). */
+/** Cabeçalho comum: marca, troca de tela, relógio do sistema e, na Central, o operador logado. */
 export function Cabecalho() {
   const caminho = usePathname();
+  const router = useRouter();
   const { estado, agora } = useRelogio();
+  const [operador, setOperador] = useState<string | null>(null);
+
+  useEffect(() => setOperador(lerSessao()?.nome ?? null), [caminho]);
 
   const modo = !estado ? "Conectando…" : estado.modo === "replay" ? `Simulação · ${estado.janela_replay ?? "dados gravados"}` : "Ao vivo";
+
+  function sair() {
+    encerrarSessao();
+    router.replace("/entrar");
+  }
 
   return (
     <>
@@ -29,17 +40,23 @@ export function Cabecalho() {
           </Link>
         </nav>
         <div className="relogio">
-          <span className="modo" title={estado?.modo === "replay" ? "Horário simulado sobre dados gravados" : "Horário real"}>
-            {modo}
-          </span>
+          <span className="modo">{modo}</span>
           <span className="hora" aria-label="Horário do sistema, hora do Rio">
             {agora ? horaSeg(agora) : "--:--:--"}
           </span>
+          {operador && caminho === "/" && (
+            <span className="operador">
+              {operador}
+              <button className="botao-link" onClick={sair}>
+                Sair
+              </button>
+            </span>
+          )}
         </div>
       </header>
-      {estado?.dados_de_exemplo && (
+      {estado?.dados_de_exemplo && caminho === "/" && (
         <div className="faixa-exemplo" role="note">
-          Dados de exemplo: os casos e previsões abaixo são fictícios, para demonstrar as telas enquanto o núcleo é ligado.
+          Os casos da fila são de exemplo (a detecção e os agentes estão sendo ligados). Mapa, ônibus, chuva e previsão são dados reais, ao vivo.
         </div>
       )}
     </>

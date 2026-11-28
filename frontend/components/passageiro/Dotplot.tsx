@@ -15,7 +15,8 @@ export function Dotplot({ quantis, corte, maxMin }: { quantis: number[]; corte: 
     pilhas[b] = (pilhas[b] ?? 0) + 1;
     return { cx: x0 + (b + 0.5) * pxMin, cy: base - (pilhas[b] - 1) * passo, dentro: q <= corte };
   });
-  const marcas = [0, 5, 10, 15, 20, 25, 30].filter((m) => m <= maxMin);
+  const passoMarca = maxMin > 20 ? 10 : 5;
+  const marcas = Array.from({ length: Math.floor(maxMin / passoMarca) + 1 }, (_, i) => i * passoMarca);
   const yEixo = base + r + 3;
   return (
     <svg className="dotplot" viewBox="0 0 320 116" aria-hidden="true">

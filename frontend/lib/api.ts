@@ -1,9 +1,14 @@
+import { encerrarSessao, lerSessao, type Sessao } from "./sessao";
 import type {
   Aviso,
   CasoDetalhe,
   CasoResumo,
+  Cidade,
   DecisaoHumana,
+  EstadoFonte,
   LinhaDemo,
+  MapaLinha,
+  MapaPonto,
   Metricas,
   Previsao,
   Relogio,
@@ -20,14 +25,16 @@ export class ErroApi extends Error {
   }
 }
 
-async function req<T>(caminho: string, init?: RequestInit): Promise<T> {
+async function req<T>(caminho: string, init?: RequestInit & { autenticado?: boolean }): Promise<T> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (init?.autenticado) {
+    const s = lerSessao();
+    if (!s) throw new ErroApi(401, "Entre com seu usuário de operador.");
+    headers.Authorization = `Bearer ${s.token}`;
+  }
   let r: Response;
   try {
-    r = await fetch(`${API_URL}${caminho}`, {
-      ...init,
-      headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
-      cache: "no-store",
-    });
+    r = await fetch(`${API_URL}${caminho}`, { ...init, headers, cache: "no-store" });
   } catch {
     throw new ErroApi(0, "Sem conexão com a central. Tentando de novo em instantes.");
   }
@@ -39,24 +46,44 @@ async function req<T>(caminho: string, init?: RequestInit): Promise<T> {
     } catch {
       /* corpo sem JSON */
     }
+    if (r.status === 401 && init?.autenticado) encerrarSessao();
     throw new ErroApi(r.status, msg);
   }
   return r.json() as Promise<T>;
 }
 
+const op = { autenticado: true } as const;
+
 export const api = {
+  // sessão
+  entrar: (usuario: string, senha: string) =>
+    req<Sessao>("/auth/entrar", { method: "POST", body: JSON.stringify({ usuario, senha }) }),
+
+  // sistema
   relogio: () => req<Relogio>("/relogio"),
-  casos: () => req<CasoResumo[]>("/casos"),
-  caso: (id: string) => req<CasoDetalhe>(`/casos/${encodeURIComponent(id)}`),
-  decidir: (id: string, decisao: DecisaoHumana, operador: string, texto_final?: string) =>
+  fontes: () => req<EstadoFonte[]>("/fontes"),
+
+  // operador (exige login)
+  casos: () => req<CasoResumo[]>("/casos", op),
+  caso: (id: string) => req<CasoDetalhe>(`/casos/${encodeURIComponent(id)}`, op),
+  decidir: (id: string, decisao: DecisaoHumana, texto_final?: string) =>
     req<CasoDetalhe>(`/casos/${encodeURIComponent(id)}/decisao`, {
+      ...op,
       method: "POST",
-      body: JSON.stringify({ decisao, operador, texto_final: texto_final || null }),
+      body: JSON.stringify({ decisao, texto_final: texto_final || null }),
     }),
-  metricas: () => req<Metricas>("/metricas"),
+  metricas: () => req<Metricas>("/metricas", op),
+  cidade: () => req<Cidade>("/cidade", op),
+  mapaLinha: (linha: string, stop_id?: string | null) =>
+    req<MapaLinha>(`/linhas/${encodeURIComponent(linha)}/mapa${stop_id ? `?stop_id=${encodeURIComponent(stop_id)}` : ""}`, op),
+
+  // passageiro (público)
   linhas: () => req<LinhaDemo[]>("/linhas"),
+  linha: (linha: string) => req<LinhaDemo>(`/linhas/${encodeURIComponent(linha)}`),
   previsao: (linha: string, stop_id: string) =>
     req<Previsao>(`/previsao?linha=${encodeURIComponent(linha)}&stop_id=${encodeURIComponent(stop_id)}`),
+  mapaPonto: (linha: string, stop_id: string) =>
+    req<MapaPonto>(`/ponto/mapa?linha=${encodeURIComponent(linha)}&stop_id=${encodeURIComponent(stop_id)}`),
   avisos: (linha?: string, stop_id?: string) => {
     const q = new URLSearchParams();
     if (linha) q.set("linha", linha);

@@ -21,7 +21,7 @@ def _lista(nome: str, padrao: str) -> list[str]:
 @dataclass(frozen=True)
 class Config:
     # "replay" roda sobre o GPS gravado com relógio simulado; "ao_vivo" usa a API de frota.
-    modo: str = field(default_factory=lambda: os.getenv("MODO", "replay"))
+    modo: str = field(default_factory=lambda: os.getenv("MODO", "ao_vivo"))
     replay_inicio: datetime = field(
         default_factory=lambda: datetime.fromisoformat(
             os.getenv("REPLAY_INICIO", "2026-11-28T16:00:00+00:00")
@@ -29,6 +29,10 @@ class Config:
     )
     replay_velocidade: float = field(default_factory=lambda: float(os.getenv("REPLAY_VELOCIDADE", "1")))
     replay_rotulo: str = field(default_factory=lambda: os.getenv("REPLAY_ROTULO", "28/11, 13h–14h"))
+
+    # Lê fontes externas (GTFS, GTFS-RT, Alerta Rio). Desligado nos testes.
+    fontes_ao_vivo: bool = field(default_factory=lambda: _bool("FONTES_AO_VIVO", True))
+    linhas_destaque: list[str] = field(default_factory=lambda: _lista("LINHAS_DESTAQUE", "483,629"))
 
     # Enquanto o núcleo (gêmeo, Sentinela, agentes) não estiver ligado, a API serve exemplos.
     mock: bool = field(default_factory=lambda: _bool("MOCK", True))

@@ -80,7 +80,7 @@ class Repositorio:
     # -------------------------------------------------------------- decisão humana
 
     def registrar_decisao(
-        self, id_caso: str, entrada: DecisaoEntrada, agora: datetime
+        self, id_caso: str, entrada: DecisaoEntrada, operador: str, agora: datetime
     ) -> tuple[CasoDetalhe, Aviso | None]:
         with self._lock:
             caso = self._casos.get(id_caso)
@@ -97,7 +97,7 @@ class Repositorio:
             nivel = caso.dossie.nivel_sugerido if caso.dossie else NivelAviso.nenhum
             caso.decisao = Decisao(
                 decisao=entrada.decisao,
-                operador=entrada.operador.strip(),
+                operador=operador,
                 decidido_em=agora,
                 texto_final=texto if entrada.decisao is not DecisaoHumana.rejeitou else entrada.texto_final,
             )

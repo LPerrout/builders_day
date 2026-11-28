@@ -6,15 +6,16 @@ import { ListaCasos } from "@/components/central/ListaCasos";
 import { useCentral } from "@/components/central/useCentral";
 import { Cabecalho } from "@/components/layout/Cabecalho";
 
-/** Central do operador: indicadores no topo, fila à esquerda, caso aberto à direita. */
+/** Central do operador (exige login): indicadores no topo, fila à esquerda, caso com mapa ao vivo à direita. */
 export default function CentralDoOperador() {
-  const { casos, metricas, selecionado, setSelecionado, caso, erro, recarregar } = useCentral();
+  const { autorizado, casos, metricas, cidade, selecionado, setSelecionado, caso, erro, recarregar } = useCentral();
+  if (!autorizado) return null;
 
   return (
     <>
       <Cabecalho />
       <main className="pagina">
-        <Indicadores metricas={metricas} />
+        <Indicadores metricas={metricas} cidade={cidade} />
         <div className="area">
           <ListaCasos casos={casos} selecionado={selecionado} onSelecionar={setSelecionado} erro={erro} />
           {caso ? (

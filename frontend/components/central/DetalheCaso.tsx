@@ -1,13 +1,23 @@
+"use client";
+
 import Link from "next/link";
+import { useState } from "react";
 import { Etiqueta } from "@/components/ui/Etiqueta";
 import { horaSeg, minutos, pct } from "@/lib/formato";
 import { PRIORIDADE, STATUS, STATUS_DECIDIVEL, TIPO, VEREDITO } from "@/lib/textos";
-import type { CasoDetalhe } from "@/lib/tipos";
+import type { CasoDetalhe, MapaLinha } from "@/lib/tipos";
+import { Contexto } from "./Contexto";
 import { FormDecisao } from "./FormDecisao";
+import { FrotaDaLinha } from "./FrotaDaLinha";
 import { Historico } from "./Historico";
+import { MapaOperacao } from "./MapaOperacao";
 
-/** Caso aberto: o que aconteceu, o que a IA encontrou, a revisão independente e a decisão. */
+/**
+ * Caso aberto, na ordem em que o operador pensa:
+ * o que aconteceu → onde (mapa ao vivo) → o que a IA encontrou e a revisão → decidir → contexto e frota → histórico.
+ */
 export function DetalheCaso({ caso, onDecidido }: { caso: CasoDetalhe; onDecidido: () => void }) {
+  const [mapa, setMapa] = useState<MapaLinha | null>(null);
   const anormal = caso.observado_min != null && caso.normal_min != null && caso.observado_min > caso.normal_min * 2;
   const podeDecidir = STATUS_DECIDIVEL.has(caso.status) && !caso.decisao;
 
@@ -50,6 +60,12 @@ export function DetalheCaso({ caso, onDecidido }: { caso: CasoDetalhe; onDecidid
               <b>{caso.dossie.pontos_afetados}</b>
             </div>
           )}
+          {mapa && (
+            <div className="numero">
+              <span>Ônibus da linha agora</span>
+              <b>{mapa.resumo_frota.total}</b>
+            </div>
+          )}
         </div>
         {caso.motivo_humano && podeDecidir && (
           <p className="porque">
@@ -59,73 +75,85 @@ export function DetalheCaso({ caso, onDecidido }: { caso: CasoDetalhe; onDecidid
         )}
       </section>
 
-      {caso.dossie && (
-        <section className="cartao" aria-label="O que a IA encontrou">
-          <div className="cartao-cab">
-            <h2>O que a IA encontrou</h2>
-            <span className="terciario">{caso.dossie.modelo}</span>
-          </div>
-          <div className="cartao-corpo">
-            <p>{caso.dossie.hipotese}</p>
-            <ul className="provas">
-              {caso.dossie.provas.map((p) => (
-                <li key={p.ref}>
-                  {p.verificada ? <IconeOk /> : <IconeDuvida />}
-                  <span>
-                    {p.descricao}
-                    <span className="dado origem">origem: {p.ref}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-            {caso.dossie.alternativas.length > 0 && (
-              <p className="secundario">Outra explicação considerada: {caso.dossie.alternativas.join("; ")}</p>
-            )}
-          </div>
-        </section>
-      )}
+      <MapaOperacao caso={caso} onDados={setMapa} />
 
-      {caso.parecer && (
-        <section className="cartao" aria-label="Revisão independente">
-          <div className="cartao-cab">
-            <h2>Revisão independente</h2>
-            <span className="terciario">feita por outro modelo de IA · {caso.parecer.modelo}</span>
-          </div>
-          <div className="cartao-corpo revisao">
-            <div className="confianca">
-              <b>{pct(caso.parecer.confianca)}</b>
-              <span>confiança</span>
-            </div>
-            <p>
-              <b>{VEREDITO[caso.parecer.veredito]}.</b> {caso.parecer.motivos}
-            </p>
-          </div>
-        </section>
-      )}
+      <div className="grade-detalhe">
+        <div className="coluna">
+          {caso.dossie && (
+            <section className="cartao" aria-label="O que a IA encontrou">
+              <div className="cartao-cab">
+                <h2>O que a IA encontrou</h2>
+                <span className="terciario">{caso.dossie.modelo}</span>
+              </div>
+              <div className="cartao-corpo">
+                <p>{caso.dossie.hipotese}</p>
+                <ul className="provas">
+                  {caso.dossie.provas.map((p) => (
+                    <li key={p.ref}>
+                      {p.verificada ? <IconeOk /> : <IconeDuvida />}
+                      <span>
+                        {p.descricao}
+                        <span className="dado origem">origem: {p.ref}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                {caso.dossie.alternativas.length > 0 && (
+                  <p className="secundario">Outra explicação considerada: {caso.dossie.alternativas.join("; ")}</p>
+                )}
+              </div>
+            </section>
+          )}
 
-      {podeDecidir && <FormDecisao caso={caso} onDecidido={onDecidido} />}
+          {caso.parecer && (
+            <section className="cartao" aria-label="Revisão independente">
+              <div className="cartao-cab">
+                <h2>Revisão independente</h2>
+                <span className="terciario">outro modelo de IA · {caso.parecer.modelo}</span>
+              </div>
+              <div className="cartao-corpo revisao">
+                <div className="confianca">
+                  <b>{pct(caso.parecer.confianca)}</b>
+                  <span>confiança</span>
+                </div>
+                <p>
+                  <b>{VEREDITO[caso.parecer.veredito]}.</b> {caso.parecer.motivos}
+                </p>
+              </div>
+            </section>
+          )}
+        </div>
 
-      {caso.decisao && (
-        <section className="cartao">
-          <div className="cartao-cab">
-            <h2>Decisão registrada</h2>
-          </div>
-          <div className="cartao-corpo">
-            <p>
-              {caso.decisao.operador} {caso.decisao.decisao === "rejeitou" ? "rejeitou o alerta" : caso.decisao.decisao === "ajustou" ? "editou e publicou o aviso" : "aprovou o aviso"} às{" "}
-              {horaSeg(caso.decisao.decidido_em)}.
-            </p>
-            {caso.decisao.texto_final && caso.decisao.decisao !== "rejeitou" && <p className="aviso-sugerido">{caso.decisao.texto_final}</p>}
-            {caso.status === "publicado" && (
-              <p className="sucesso">
-                O aviso já está no app do passageiro.{" "}
-                <Link href={`/passageiro?linha=${encodeURIComponent(caso.linha)}&ponto=${encodeURIComponent(caso.stop_id ?? "")}`}>Ver como o passageiro vê</Link>
-              </p>
-            )}
-          </div>
-        </section>
-      )}
+        <div className="coluna">
+          {podeDecidir && <FormDecisao caso={caso} onDecidido={onDecidido} />}
+          {caso.decisao && (
+            <section className="cartao">
+              <div className="cartao-cab">
+                <h2>Decisão registrada</h2>
+              </div>
+              <div className="cartao-corpo">
+                <p>
+                  {caso.decisao.operador}{" "}
+                  {caso.decisao.decisao === "rejeitou" ? "rejeitou o alerta" : caso.decisao.decisao === "ajustou" ? "editou e publicou o aviso" : "aprovou o aviso"} às{" "}
+                  {horaSeg(caso.decisao.decidido_em)}.
+                </p>
+                {caso.decisao.texto_final && caso.decisao.decisao !== "rejeitou" && <p className="aviso-sugerido">{caso.decisao.texto_final}</p>}
+                {caso.status === "publicado" && (
+                  <p className="sucesso">
+                    O aviso já está no app do passageiro.{" "}
+                    <Link href={`/passageiro?linha=${encodeURIComponent(caso.linha)}&ponto=${encodeURIComponent(caso.stop_id ?? "")}`}>
+                      Ver como o passageiro vê
+                    </Link>
+                  </p>
+                )}
+              </div>
+            </section>
+          )}
+          <Contexto mapa={mapa} />
+        </div>
+      </div>
 
+      <FrotaDaLinha mapa={mapa} />
       <Historico passos={caso.passos} detector={caso.detector} />
     </div>
   );

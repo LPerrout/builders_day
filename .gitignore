@@ -26,3 +26,4 @@ out/
 
 # sistema
 .DS_Store
+backend/dados/
