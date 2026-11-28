@@ -22,10 +22,22 @@ from .agentes import exemplo as casos_exemplo
 from .agentes.orquestrador import montar  # registra a fonte "sentinela" em /fontes
 from .api import estado
 from .api.rotas import auth, entregas, operador, passageiro, sistema
+from .bot_telegram import iniciar_se_configurado as iniciar_bot_telegram
 from .config import config
 from .nucleo.chuva import chuva
 from .nucleo.frota_ao_vivo import frota
 from .nucleo.gtfs import gtfs
+
+# Logs dos agentes e do bot no console (Railway mostra). Só os loggers do app: o httpx fica em WARNING
+# porque a URL do Telegram leva o token.
+_saida = logging.StreamHandler()
+_saida.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+for _nome in ("onda", "app"):
+    _log = logging.getLogger(_nome)
+    _log.setLevel(logging.INFO)
+    _log.addHandler(_saida)
+    _log.propagate = False
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 
 @asynccontextmanager
@@ -45,9 +57,11 @@ async def ciclo_de_vida(_: FastAPI):
             tarefa_agentes = asyncio.create_task(estado.orquestrador.rodar())
         else:
             logging.getLogger("onda").warning("MOCK=false, mas o orquestrador não subiu (veja os avisos acima)")
+    tarefa_bot = iniciar_bot_telegram()  # bot do passageiro, se houver TELEGRAM_BOT_TOKEN
     yield
-    if tarefa_agentes is not None:
-        tarefa_agentes.cancel()
+    for tarefa in (tarefa_agentes, tarefa_bot):
+        if tarefa is not None:
+            tarefa.cancel()
 
 
 app = FastAPI(

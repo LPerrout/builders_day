@@ -66,7 +66,9 @@ Situação conferida às 14h30:
   - [x] Prompt: 2–3 frases, aviso primeiro, faixa sempre, sem ponto → pede localização ou nome do ponto, sem dado → diz isso. Modelo fora do ar ou sem chave → mensagem honesta, nunca exceção para o bot
   - [x] 9 testes (`tests/test_passageiro.py`): "o 483 tá vindo?", localização perto de ponto da 629, linha 999, histórico, modelo fora do ar e sem chave. 106 testes passando
   - [x] Teste real com o Haiku (previsão falsa): 4 de 4 certas, ~5 s e US$ 0,0006 por resposta. Sem ponto pediu localização; com ponto deu aviso e depois a faixa; com localização achou o ponto certo; com a 999 disse que não encontrou
-  - [ ] ⏳ **Marcos:** no bot, `texto = await responder_passageiro(msg.text or "", lat, lon, historico)`, com o histórico como `[{"role": "user"|"assistant", "content": ...}]`, guardando as últimas 6 mensagens por chat
+  - [x] **Bot do Telegram** (`backend/app/bot_telegram.py`, @oondabot): roda dentro do backend, liga sozinho no `main.py` quando há `TELEGRAM_BOT_TOKEN`. Long polling com `httpx` (sem dependência nova, sem webhook). `/start` com botão "📍 Mandar minha localização"; localização guardada 30 min por chat; últimas 6 mensagens por chat; "digitando…"; erro numa mensagem não derruba o bot; 409 (outro processo com o mesmo token) espera 30 s
+  - [x] Token em `backend/.env` (ignorado) e `TELEGRAM_BOT_TOKEN=` no `.env.example`; testes zeram o token no `conftest.py`. `getMe` real ok. 7 testes (`tests/test_bot_telegram.py`); **120 no total**
+  - [ ] Testar conversando com o @oondabot (backend local), depois cadastrar `TELEGRAM_BOT_TOKEN` no Railway. **Só um processo por token**: com o Railway ligado, não rodar o backend local com o mesmo token
 
 ### 🔴 Bloqueado
 - [ ] **7 · `MOCK=false` no deploy (até 15h30)** ⏳ orquestrador + backend do Luiz no Railway + `OPENROUTER_API_KEY` no Railway. Conferir: logs do laço, casos avançando na central publicada e custo no OpenRouter depois de 10 min.
