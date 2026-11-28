@@ -22,6 +22,7 @@ from .agentes import exemplo as casos_exemplo
 from .agentes.orquestrador import montar  # registra a fonte "sentinela" em /fontes
 from .api import estado
 from .api.rotas import auth, entregas, operador, passageiro, sistema
+from .api.telegram import telegram
 from .config import config
 from .nucleo.chuva import chuva
 from .nucleo.frota_ao_vivo import frota
@@ -62,5 +63,5 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
-for rotas in (auth, sistema, operador, passageiro, entregas):
+for rotas in (auth, sistema, operador, passageiro, entregas, telegram):
     app.include_router(rotas)
