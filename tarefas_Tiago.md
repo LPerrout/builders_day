@@ -185,6 +185,8 @@ Em `backend/app/agentes/ferramentas.py`. Todas leem o estado da Sentinela, entã
 - [x] Ferramenta `sugerir_retencao(linha, sentido)` registrada: o Investigador já usou numa rodada real (comboio da 918)
 - [x] Estrategista também trata buraco: segura o veículo que mais equaliza (maior atrás − frente); campo `motivo` = "comboio" (frente < 30% do normal) ou "buraco" (`tests/test_estrategista.py`)
 - [ ] Estrategista ainda precisa de 3+ veículos vistos no traçado e não trata o vazio antes do primeiro/depois do último ônibus
+- [x] Confiança medida no Crítico: `confianca` = votos do veredito / revisões pedidas (falha conta contra; 1 revisão = 0,5). O número do LLM fica em `confianca_declarada`. Operador vê "X de 3 revisões concordam" (`tests/test_critico_voto.py`)
+- [ ] Força do sinal da Sentinela ainda é fórmula à mão (`sentinela.py:198`): calibrar com decisões do operador (`decisoes.concordou`) quando houver volume
 
 ## Lembretes para o time
 

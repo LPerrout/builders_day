@@ -39,7 +39,10 @@ def test_confirma_com_uma_consulta():
     resultado = asyncio.run(critico(cliente, s, normal).revisar(caso))
 
     assert resultado is not None
-    assert caso.parecer.veredito is Veredito.confirma and caso.parecer.confianca == 0.85
+    assert caso.parecer.veredito is Veredito.confirma
+    # uma revisão só: nada a medir, confiança fica 0.5 (vai ao operador); a declarada fica para auditoria
+    assert caso.parecer.confianca == 0.5 and caso.parecer.confianca_declarada == 0.85
+    assert caso.confianca == 0.5
     assert caso.parecer.modelo == "anthropic/falso" and caso.parecer.avaliado_em == AGORA
     assert caso.status is StatusCaso.em_revisao and caso.etapa_atual is None
     passos = [x for x in caso.passos if x.agente == "critico"]
@@ -60,7 +63,7 @@ def test_veredito_desconhecido_pede_mais_prova():
     cliente, _ = modelo_falso([parecer(veredito="talvez", confianca=1.7)])
     asyncio.run(critico(cliente, s, normal).revisar(caso))
     assert caso.parecer.veredito is Veredito.pede_mais_prova
-    assert caso.parecer.confianca == 1.0
+    assert caso.parecer.confianca_declarada == 1.0  # 1.7 limitado a 1
 
 
 def test_resposta_sem_json_falha_sem_parecer():

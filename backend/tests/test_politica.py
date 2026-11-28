@@ -17,6 +17,27 @@ def test_confianca_baixa_chama_operador():
     assert "82%" in r.motivo
 
 
+def votado(veredito: Veredito, a: int, t: int) -> Parecer:
+    return Parecer(
+        veredito=veredito, confianca=round(a / t, 2), votos_a_favor=a, votos_total=t, motivos="t", modelo="t"
+    )
+
+
+def test_votacao_fala_em_revisoes_nao_em_porcentagem():
+    r = encaminhar(votado(Veredito.confirma, 2, 3), NivelAviso.generico, 2, provas_verificadas=True)
+    assert r.status is StatusCaso.aguardando_operador
+    assert "2 de 3 revisões" in r.motivo and "3 de 3" in r.motivo and "%" not in r.motivo
+    r = encaminhar(votado(Veredito.confirma, 3, 3), NivelAviso.generico, 2, provas_verificadas=True)
+    assert r.status is StatusCaso.publicado and "3 de 3 revisões" in r.motivo
+    r = encaminhar(votado(Veredito.derruba, 3, 3), NivelAviso.generico, 2, provas_verificadas=True)
+    assert r.status is StatusCaso.arquivado
+
+
+def test_uma_revisao_so_vai_ao_operador():
+    r = encaminhar(votado(Veredito.confirma, 1, 1).model_copy(update={"confianca": 0.5}), NivelAviso.generico, 2, True)
+    assert r.status is StatusCaso.aguardando_operador and "uma revisão" in r.motivo
+
+
 def test_aviso_ativo_sempre_chama_operador():
     r = encaminhar(parecer(Veredito.confirma, 0.99), NivelAviso.ativo, 1, provas_verificadas=True)
     assert r.status is StatusCaso.aguardando_operador

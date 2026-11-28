@@ -144,7 +144,12 @@ class Dossie(BaseModel):
 
 class Parecer(BaseModel):
     veredito: Veredito
+    # Depois da votação, confiança MEDIDA: fração das revisões que deram este veredito (3 de 3 = 1.0).
+    # Revisão falha conta contra. Com uma revisão só não há o que medir: fica 0.5 e o caso vai ao operador.
     confianca: float = Field(ge=0, le=1)
+    votos_a_favor: int | None = None
+    votos_total: int | None = None
+    confianca_declarada: float | None = None  # número que o próprio modelo escreveu; só para auditoria
     motivos: str
     furo_encontrado: str | None = None
     modelo: str
@@ -200,6 +205,8 @@ class CasoResumo(BaseModel):
     detectado_em: datetime
     atualizado_em: datetime
     confianca: float | None = None
+    votos_a_favor: int | None = None  # da revisão independente; None antes do Crítico
+    votos_total: int | None = None
     risco: float | None = None
     progresso: list[str] = Field(default_factory=list, description="Etapas dos agentes, em ordem, para o card da fila")
 

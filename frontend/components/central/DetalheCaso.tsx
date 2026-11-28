@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Etiqueta } from "@/components/ui/Etiqueta";
-import { horaSeg, minutos, pct } from "@/lib/formato";
+import { horaSeg, minutos, nivelConfianca, pct } from "@/lib/formato";
 import { PRIORIDADE, STATUS, STATUS_DECIDIVEL, TIPO, VEREDITO } from "@/lib/textos";
 import type { CasoDetalhe, MapaLinha } from "@/lib/tipos";
 import { Contexto } from "./Contexto";
@@ -18,6 +18,7 @@ import { MapaOperacao } from "./MapaOperacao";
  */
 export function DetalheCaso({ caso, onDecidido }: { caso: CasoDetalhe; onDecidido: (mensagem: string) => void }) {
   const [mapa, setMapa] = useState<MapaLinha | null>(null);
+  const nivel = caso.parecer ? nivelConfianca(caso.parecer.votos_a_favor, caso.parecer.votos_total) : null;
   const anormal = caso.observado_min != null && caso.normal_min != null && caso.observado_min > caso.normal_min * 2;
   const podeDecidir = STATUS_DECIDIVEL.has(caso.status) && !caso.decisao;
 
@@ -78,11 +79,21 @@ export function DetalheCaso({ caso, onDecidido }: { caso: CasoDetalhe; onDecidid
               <b>{mapa.resumo_frota.total}</b>
             </div>
           )}
-          {caso.confianca != null && (
+          {nivel ? (
             <div className="numero">
-              <span>{caso.parecer || caso.dossie ? "Confiança da IA" : "Confiança da regra"}</span>
-              <b>{pct(caso.confianca)}</b>
+              <span>Confiança da revisão</span>
+              <b>
+                <span className={`nivel-conf ${nivel.nivel}`}>{nivel.rotulo}</span>{" "}
+                <small className="terciario">{nivel.detalhe}</small>
+              </b>
             </div>
+          ) : (
+            caso.confianca != null && (
+              <div className="numero">
+                <span>{caso.dossie ? "Confiança declarada pela IA" : "Força do sinal da regra"}</span>
+                <b>{pct(caso.confianca)}</b>
+              </div>
+            )
           )}
           {caso.risco != null && (
             <div className={`numero${caso.risco >= 0.5 ? " anormal" : ""}`}>
@@ -137,8 +148,17 @@ export function DetalheCaso({ caso, onDecidido }: { caso: CasoDetalhe; onDecidid
               </div>
               <div className="cartao-corpo revisao">
                 <div className="confianca">
-                  <b>{pct(caso.parecer.confianca)}</b>
-                  <span>confiança</span>
+                  {nivel ? (
+                    <>
+                      <b className={`nivel-conf ${nivel.nivel}`}>{nivel.rotulo}</b>
+                      <span>{nivel.nivel === "sem" ? "1 revisão só" : `${nivel.detalhe} concordam`}</span>
+                    </>
+                  ) : (
+                    <>
+                      <b>{pct(caso.parecer.confianca)}</b>
+                      <span>confiança</span>
+                    </>
+                  )}
                 </div>
                 <p>
                   <b>{VEREDITO[caso.parecer.veredito]}.</b> {caso.parecer.motivos}

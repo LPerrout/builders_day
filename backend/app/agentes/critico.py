@@ -121,6 +121,7 @@ def montar_parecer(resposta: dict[str, Any], resultado: ResultadoAgente, agora: 
     return Parecer(
         veredito=veredito,
         confianca=confianca,
+        confianca_declarada=confianca,
         motivos=str(resposta.get("motivos") or "").strip() or "sem motivos informados",
         furo_encontrado=furo,
         modelo=resultado.modelo,
@@ -128,18 +129,37 @@ def montar_parecer(resposta: dict[str, Any], resultado: ResultadoAgente, agora: 
     )
 
 
-def apurar(pareceres: list[Parecer]) -> Parecer:
-    """Maioria simples. Sem maioria: "enfraquece" (as revisões discordaram). Confiança = mediana do lado vencedor."""
+CONFIANCA_SEM_MEDIDA = 0.5  # uma revisão só: nada a medir, abaixo de qualquer limite da política
+
+
+def apurar(pareceres: list[Parecer], total: int | None = None) -> Parecer:
+    """Maioria simples. Sem maioria: "enfraquece" (as revisões discordaram).
+
+    A confiança é MEDIDA, não declarada: votos do veredito vencedor / revisões pedidas (`total`;
+    revisão que falhou conta contra). O número que cada modelo escreveu fica em `confianca_declarada`.
+    """
     n = len(pareceres)
-    if n == 1:
-        return pareceres[0]
+    total = max(total or n, n)
+    declarada = round(median(p.confianca_declarada or p.confianca for p in pareceres), 2)
+    if total == 1:
+        return pareceres[0].model_copy(
+            update={
+                "confianca": CONFIANCA_SEM_MEDIDA,
+                "votos_a_favor": 1,
+                "votos_total": 1,
+                "confianca_declarada": declarada,
+            }
+        )
     contagem = Counter(p.veredito for p in pareceres)
     veredito, votos = contagem.most_common(1)[0]
     resumo = ", ".join(p.veredito.value for p in pareceres)
     if votos * 2 <= n:
         return Parecer(
             veredito=Veredito.enfraquece,
-            confianca=round(median(p.confianca for p in pareceres), 2),
+            confianca=round(votos / total, 2),
+            votos_a_favor=votos,
+            votos_total=total,
+            confianca_declarada=declarada,
             motivos=f"As {n} revisões independentes discordaram ({resumo}). " + pareceres[0].motivos,
             furo_encontrado=next((p.furo_encontrado for p in pareceres if p.furo_encontrado), None),
             modelo=pareceres[0].modelo,
@@ -149,8 +169,11 @@ def apurar(pareceres: list[Parecer]) -> Parecer:
     base = lado[len(lado) // 2]
     return base.model_copy(
         update={
-            "confianca": round(median(p.confianca for p in lado), 2),
-            "motivos": f"{base.motivos} ({votos} de {n} revisões: {resumo})",
+            "confianca": round(votos / total, 2),
+            "votos_a_favor": votos,
+            "votos_total": total,
+            "confianca_declarada": round(median(p.confianca_declarada or p.confianca for p in lado), 2),
+            "motivos": f"{base.motivos} ({votos} de {total} revisões: {resumo})",
             "furo_encontrado": base.furo_encontrado
             or next((p.furo_encontrado for p in lado if p.furo_encontrado), None),
         }
@@ -246,7 +269,9 @@ class Critico:
             self._falhou(caso, "O Crítico falhou em todas as revisões. " + " | ".join(erros))
             return total
 
-        caso.parecer = apurar(pareceres)
+        caso.parecer = apurar(pareceres, total=self.votos)
+        caso.confianca = caso.parecer.confianca  # o operador vê a confiança medida, não a autodeclarada
+        caso.votos_a_favor, caso.votos_total = caso.parecer.votos_a_favor, caso.parecer.votos_total
         if self.votos > 1:
             caso.passos.append(
                 PassoAgente(

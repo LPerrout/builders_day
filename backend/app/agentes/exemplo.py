@@ -41,7 +41,7 @@ def semear(repo: Repositorio, agora: datetime) -> None:
             titulo="Intervalo de 26 min na 483",
             detectado_em=t(40),
             atualizado_em=t(8),
-            confianca=0.82,
+            confianca=0.67,
             risco=0.71,
             descricao="Nenhum ônibus da 483 passou no Estação Penha – Norte, sentido General Osório, há 26 min.",
             evidencia_regra="Última passagem EX-483-V7 às 16:21Z; planejado 8 min; normal do trecho 9 min",
@@ -50,7 +50,7 @@ def semear(repo: Repositorio, agora: datetime) -> None:
             planejado_min=8,
             normal_min=9.1,
             observado_min=26,
-            motivo_humano="A confiança (82%) ficou abaixo de 85%, o mínimo para publicar um aviso público sozinho.",
+            motivo_humano="Só 2 de 3 revisões confirmaram; para publicar sozinho precisa de 3 de 3.",
             dossie=Dossie(
                 hipotese="Retenção na Av. Brasil (km 14) com comboio formado logo atrás.",
                 provas=[
@@ -79,7 +79,7 @@ def semear(repo: Repositorio, agora: datetime) -> None:
             ),
             parecer=Parecer(
                 veredito=Veredito.confirma,
-                confianca=0.82,
+                confianca=0.67, votos_a_favor=2, votos_total=3, confianca_declarada=0.82,
                 motivos="Não é GPS travado: dois veículos independentes andam devagar no mesmo trecho.",
                 modelo="exemplo",
                 avaliado_em=t(10),
@@ -126,13 +126,13 @@ def semear(repo: Repositorio, agora: datetime) -> None:
                     ms=160,
                 ),
                 PassoAgente(
-                    em=t(10), agente="critico", acao="parecer", resumo="Confirmou o problema com 82% de confiança"
+                    em=t(10), agente="critico", acao="parecer", resumo="Confirmou o problema: 2 de 3 revisões (confiança média)"
                 ),
                 PassoAgente(
                     em=t(8),
                     agente="politica",
                     acao="decidir_destino",
-                    resumo="Enviado ao operador: aviso público com confiança abaixo de 85%",
+                    resumo="Enviado ao operador: aviso público sem confirmação unânime (2 de 3)",
                 ),
             ],
         )
@@ -189,14 +189,14 @@ def semear(repo: Repositorio, agora: datetime) -> None:
             titulo="Desvio descartado na 557",
             detectado_em=t(300),
             atualizado_em=t(240),
-            confianca=0.91,
+            confianca=1.0,
             descricao="Um veículo a 320 m do traçado por 3 min.",
             evidencia_regra="12 registros de EX-557-V1 fora do traçado",
             confianca_regra=0.55,
             detector="exemplo",
             parecer=Parecer(
                 veredito=Veredito.derruba,
-                confianca=0.91,
+                confianca=1.0, votos_a_favor=3, votos_total=3, confianca_declarada=0.91,
                 motivos="Ruído de GPS: posições saltam 300 m e voltam em 20 s. Um veículo só.",
                 modelo="exemplo",
                 avaliado_em=t(250),
@@ -212,7 +212,7 @@ def semear(repo: Repositorio, agora: datetime) -> None:
                     em=t(250),
                     agente="critico",
                     acao="parecer",
-                    resumo="Concluiu que é falso alarme (ruído de GPS), 91% de confiança",
+                    resumo="Concluiu que é falso alarme (ruído de GPS), 3 de 3 revisões (confiança alta)",
                 ),
                 PassoAgente(
                     em=t(240),

@@ -99,7 +99,14 @@ class Repositorio:
             key=lambda c: (c.status not in STATUS_ABERTOS, ordem[c.prioridade.value], -c.detectado_em.timestamp())
         )
         return [
-            CasoResumo(**{**c.model_dump(include=set(CasoResumo.model_fields)), "progresso": progresso(c)})
+            CasoResumo(
+                **{
+                    **c.model_dump(include=set(CasoResumo.model_fields)),
+                    "progresso": progresso(c),
+                    "votos_a_favor": c.parecer.votos_a_favor if c.parecer else None,
+                    "votos_total": c.parecer.votos_total if c.parecer else None,
+                }
+            )
             for c in casos
         ]
 

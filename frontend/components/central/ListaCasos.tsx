@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Etiqueta } from "@/components/ui/Etiqueta";
-import { hora, pct } from "@/lib/formato";
+import { hora, nivelConfianca, pct } from "@/lib/formato";
 import { STATUS, STATUS_DECIDIVEL, STATUS_IA_TRABALHANDO, TIPO } from "@/lib/textos";
 import type { CasoResumo, EstadoFonte, TipoEvento } from "@/lib/tipos";
 
@@ -109,12 +109,23 @@ export function ListaCasos({
                   <span className={STATUS_IA_TRABALHANDO.has(c.status) ? "ia" : ""}>{STATUS[c.status]}</span>
                   {c.risco != null && <span className={riscoAlto ? "risco alto" : "risco"}>risco {riscoAlto ? "alto" : "baixo"}</span>}
                 </span>
-                {c.confianca != null && (
-                  <span className="confianca-barra" title={`Confiança da IA: ${pct(c.confianca)}`}>
-                    <i style={{ width: pct(c.confianca) }} />
-                    <span>confiança {pct(c.confianca)}</span>
-                  </span>
-                )}
+                {(() => {
+                  const n = nivelConfianca(c.votos_a_favor, c.votos_total);
+                  if (n)
+                    return (
+                      <span className="meta" title="Quantas revisões independentes deram o mesmo veredito">
+                        confiança <b className={`nivel-conf ${n.nivel}`}>{n.rotulo}</b>{" "}
+                        <span className="terciario">· {n.detalhe}</span>
+                      </span>
+                    );
+                  if (c.confianca == null) return null;
+                  return (
+                    <span className="confianca-barra" title="Força do sinal da regra (antes da revisão independente)">
+                      <i style={{ width: pct(c.confianca) }} />
+                      <span>sinal {pct(c.confianca)}</span>
+                    </span>
+                  );
+                })()}
                 {c.progresso.length > 0 && (
                   <span className="progresso" aria-label="Progresso dos agentes">
                     {c.progresso.map((e, i) => (

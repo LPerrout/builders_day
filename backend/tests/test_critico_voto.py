@@ -29,11 +29,22 @@ def critico3(cliente, s, normal):
     return Critico(cliente, "a/m", Ferramentas(s, normal, lambda: AGORA).lista(), agora=lambda: AGORA, votos=3)
 
 
-def test_apurar_maioria_usa_mediana_do_lado_vencedor():
+def test_apurar_maioria_confianca_e_a_fracao_de_votos():
     final = apurar([p("confirma", 0.7), p("derruba", 0.95), p("confirma", 0.8)])
     assert final.veredito is Veredito.confirma
-    assert final.confianca == 0.75
+    assert final.confianca == 0.67 and (final.votos_a_favor, final.votos_total) == (2, 3)
+    assert final.confianca_declarada == 0.75  # mediana do que os modelos escreveram, só auditoria
     assert "2 de 3 revisões" in final.motivos
+
+
+def test_apurar_unanime_e_100():
+    final = apurar([p("derruba", 0.6), p("derruba", 0.7), p("derruba", 0.9)])
+    assert final.confianca == 1.0
+
+
+def test_apurar_revisao_que_falhou_conta_contra():
+    final = apurar([p("confirma", 0.9), p("confirma", 0.9)], total=3)
+    assert final.confianca == 0.67 and final.votos_total == 3
 
 
 def test_apurar_sem_maioria_vira_enfraquece():
@@ -43,9 +54,10 @@ def test_apurar_sem_maioria_vira_enfraquece():
     assert final.furo_encontrado == "falta GPS bruto"
 
 
-def test_apurar_um_voto_devolve_ele_mesmo():
-    unico = p("derruba", 0.6)
-    assert apurar([unico]) is unico
+def test_apurar_um_voto_nao_tem_medida():
+    final = apurar([p("derruba", 0.95)])
+    assert final.veredito is Veredito.derruba
+    assert final.confianca == 0.5 and final.confianca_declarada == 0.95
 
 
 def test_tres_revisoes_em_paralelo_e_maioria():
@@ -62,10 +74,10 @@ def test_tres_revisoes_em_paralelo_e_maioria():
     assert len(pedidos) == 3
     assert all(x["temperature"] == 0.0 for x in pedidos)
     assert caso.parecer.veredito is Veredito.confirma
-    assert caso.parecer.confianca == 0.75
+    assert caso.parecer.confianca == 0.67 and caso.confianca == 0.67
     assert caso.status is StatusCaso.em_revisao  # quem muda o status é a política
     votacao = [x for x in caso.passos if x.acao == "votacao"]
-    assert len(votacao) == 1 and "→ confirma 0.75" in votacao[0].resumo
+    assert len(votacao) == 1 and "→ confirma 0.67" in votacao[0].resumo
     assert resultado.custo_usd > 0 and resultado.tokens > 0
 
 

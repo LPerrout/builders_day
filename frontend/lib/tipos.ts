@@ -78,7 +78,10 @@ export interface Dossie {
 
 export interface Parecer {
   veredito: Veredito;
-  confianca: number;
+  confianca: number; // medida: votos do veredito / revisões pedidas
+  votos_a_favor?: number | null;
+  votos_total?: number | null;
+  confianca_declarada?: number | null; // o que o modelo escreveu; só auditoria
   motivos: string;
   furo_encontrado: string | null;
   modelo: string;
@@ -111,6 +114,8 @@ export interface CasoResumo {
   detectado_em: string;
   atualizado_em: string;
   confianca: number | null;
+  votos_a_favor?: number | null;
+  votos_total?: number | null;
   risco: number | null;
   progresso: string[];
 }
