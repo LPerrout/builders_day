@@ -16,11 +16,14 @@ _(Daniel: quem tem a dor, como resolve hoje, quanto custa.)_ A SMTR sabe onde ca
 
 ## Resumo da solução
 
-Uma aplicação web com duas telas no mesmo deploy:
+Uma aplicação web (Central do operador + app do passageiro) e um bot do Telegram, no mesmo deploy:
 
 - **Métricas** (`/metricas`): carga do operador, concordância IA × operador, custo da IA, séries no tempo (1 h, 6 h, 24 h), funil do GPS ao passageiro, desempenho por agente e por operador, linhas com mais casos.
 - **Central do operador** (`/`): fila com opção de agrupar por linha e alerta sonoro para caso novo de prioridade alta (o título da aba mostra quantos casos esperam você); fila de casos já investigados e contestados, dossiê com provas, parecer do Crítico, decisão aceitar / ajustar / rejeitar, rastro de cada agente, carga do operador e concordância IA × operador.
+- **Benchmark da previsão** (`/benchmark`): congela a previsão de chegada agora e, quando o ônibus passa, compara com a chegada real do GPS ao vivo. Mostra a % com erro de até 2 min (a régua do desafio, ao lado da linha de base 41,4%, da regra de bolso 46% e da meta de 90%), a % dentro da faixa P10–P90, o erro mediano, o viés e o acerto por horizonte e por linha. O sistema também congela sozinho, a cada 5 min, as linhas de destaque.
+- **Registro de decisões** (`/registro`): cada decisão do operador, com a recomendação da IA na hora; exporta `eventos.csv` e `decisoes.csv`.
 - **App do passageiro** (`/passageiro`): escolhe linha e ponto, vê a chegada com faixa de incerteza (gráfico de 20 pontos) e os avisos aprovados pelo operador.
+- **Bot do Telegram**: o passageiro pergunta em português ("o 483 tá vindo?") ou manda a localização. Quem responde é um agente com ferramentas (linhas, pontos, previsão ao vivo, avisos aprovados, alternativas), que nunca inventa horário.
 
 ## Como testar (jurado)
 
@@ -34,6 +37,8 @@ Uma aplicação web com duas telas no mesmo deploy:
 6. Clique em **Ver como o passageiro vê**: o aviso aparece no app em segundos.
 
 **App do passageiro** (sem login): https://buildersday.vercel.app/passageiro. Escolha a linha 483 e um ponto no meio do trajeto (ex.: Parque Vitória). A previsão é calculada **agora**, com a posição real dos ônibus (GTFS-RT) e o trajeto oficial (GTFS), com faixa de incerteza em 20 pontos.
+
+**Benchmark da previsão** (com o mesmo login): https://buildersday.vercel.app/benchmark. Escolha a linha 483, um ponto e clique em **Congelar previsão agora**. Quando o ônibus passar pelo ponto, a linha da tabela muda para ✓ Acertou ou ✗ Errou, com o erro em segundos, e os indicadores do topo se atualizam.
 
 Entregáveis: `/export/eventos.csv` e `/export/decisoes.csv` na API. Fontes de dados e como foram validadas: [docs/FONTES_DE_DADOS.md](docs/FONTES_DE_DADOS.md).
 
