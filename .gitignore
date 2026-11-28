@@ -26,6 +26,7 @@ out/
 
 # sistema
 .DS_Store
+backend/dados/
 
 # saídas locais de scripts (replay, CSVs de teste)
 saidas/

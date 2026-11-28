@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from ..config import config
+from ..nucleo.eta_ao_vivo import PrevisaoAoVivo
 from ..nucleo.previsao import PrevisaoExemplo, ProvedorPrevisao
 from ..servicos.eventos import Canal
 from ..servicos.relogio import RelogioSistema
@@ -11,4 +12,5 @@ from ..servicos.repositorio import Repositorio
 relogio = RelogioSistema(config)
 repositorio = Repositorio()
 eventos = Canal()
-previsao: ProvedorPrevisao = PrevisaoExemplo()  # troca pela previsão real do núcleo
+# Com as fontes ao vivo ligadas, a previsão usa GTFS + GTFS-RT reais; nos testes, o exemplo.
+previsao: ProvedorPrevisao = PrevisaoAoVivo(config.linhas_destaque) if config.fontes_ao_vivo else PrevisaoExemplo()
