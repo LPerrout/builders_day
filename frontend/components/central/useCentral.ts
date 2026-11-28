@@ -1,16 +1,32 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { api, assinarEventos, ErroApi } from "@/lib/api";
-import type { CasoDetalhe, CasoResumo, Metricas } from "@/lib/tipos";
+import { lerSessao } from "@/lib/sessao";
+import type { CasoDetalhe, CasoResumo, Cidade, Metricas } from "@/lib/tipos";
 
-/** Estado da Central: fila de casos, caso aberto e indicadores. Atualiza ao vivo (SSE) e a cada 10 s. */
+/** Estado da Central: fila, caso aberto, indicadores e cidade. Sem sessão válida, manda para o login. */
 export function useCentral() {
+  const router = useRouter();
   const [casos, setCasos] = useState<CasoResumo[]>([]);
   const [metricas, setMetricas] = useState<Metricas | null>(null);
+  const [cidade, setCidade] = useState<Cidade | null>(null);
   const [selecionado, setSelecionado] = useState<string | null>(null);
   const [caso, setCaso] = useState<CasoDetalhe | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [autorizado, setAutorizado] = useState(false);
+
+  const tratar = useCallback(
+    (e: unknown, padrao: string) => {
+      if (e instanceof ErroApi && e.status === 401) {
+        router.replace("/entrar");
+        return;
+      }
+      setErro(e instanceof ErroApi ? e.message : padrao);
+    },
+    [router],
+  );
 
   const recarregar = useCallback(async () => {
     try {
@@ -20,31 +36,40 @@ export function useCentral() {
       setErro(null);
       setSelecionado((atual) => atual ?? lista[0]?.id ?? null);
     } catch (e) {
-      setErro(e instanceof ErroApi ? e.message : "Não foi possível carregar a fila.");
+      tratar(e, "Não foi possível carregar a fila.");
     }
-  }, []);
+  }, [tratar]);
 
   useEffect(() => {
+    if (!lerSessao()) {
+      router.replace("/entrar");
+      return;
+    }
+    setAutorizado(true);
     recarregar();
-    const t = setInterval(recarregar, 10000);
+    const carregarCidade = () => api.cidade().then(setCidade).catch(() => undefined);
+    carregarCidade();
+    const t1 = setInterval(recarregar, 10000);
+    const t2 = setInterval(carregarCidade, 60000);
     const parar = assinarEventos(() => recarregar());
     return () => {
-      clearInterval(t);
+      clearInterval(t1);
+      clearInterval(t2);
       parar();
     };
-  }, [recarregar]);
+  }, [recarregar, router]);
 
   useEffect(() => {
-    if (!selecionado) return;
+    if (!selecionado || !autorizado) return;
     let ativo = true;
     api
       .caso(selecionado)
       .then((c) => ativo && setCaso(c))
-      .catch(() => ativo && setCaso(null));
+      .catch((e) => ativo && tratar(e, "Não foi possível abrir o caso."));
     return () => {
       ativo = false;
     };
-  }, [selecionado, casos]);
+  }, [selecionado, casos, autorizado, tratar]);
 
-  return { casos, metricas, selecionado, setSelecionado, caso, erro, recarregar };
+  return { autorizado, casos, metricas, cidade, selecionado, setSelecionado, caso, erro, recarregar };
 }

@@ -19,12 +19,12 @@ export const PRIORIDADE: Record<Prioridade, string> = {
 
 export const STATUS: Record<StatusCaso, string> = {
   novo: "Detectado",
-  investigando: "IA investigando",
-  em_revisao: "IA revisando",
-  contestado: "Revisão discordou",
+  investigando: "Em investigação",
+  em_revisao: "Crítico revisando",
+  contestado: "Contestado",
   aguardando_operador: "Aguardando você",
-  publicado: "Aviso publicado",
-  arquivado: "Arquivado",
+  publicado: "Aprovado e publicado",
+  arquivado: "Seguiu automático",
   rejeitado: "Rejeitado",
   nao_verificado: "Prova não verificada",
 };

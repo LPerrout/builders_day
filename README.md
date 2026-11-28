@@ -23,12 +23,18 @@ Uma aplicação web com duas telas no mesmo deploy:
 
 ## Como testar (jurado)
 
-1. Abra a Central: _(link)_. O horário simulado aparece no topo.
-2. Na fila, abra o caso **483 · Largo da Penha** (prioridade alta, “aguardando você”).
-3. Leia o dossiê, o parecer do Crítico e o motivo de ter vindo para você.
-4. Escreva seu nome, clique em **Ajustar texto**, edite o aviso e clique em **Publicar texto ajustado**.
-5. Clique em **Conferir no app do passageiro**: o aviso aparece no ponto em segundos.
-6. As decisões ficam registradas em `/export/decisoes.csv` e os eventos em `/export/eventos.csv` na API.
+**Central do operador** (acesso de demonstração enviado aos jurados por canal privado, como pede o regulamento):
+
+1. Abra a Central: _(link)_ e entre com o usuário e a senha de demonstração.
+2. No topo, veja a cidade agora: ônibus com GPS ativo e chuva nos 33 pluviômetros do Alerta Rio (dados reais).
+3. Na fila, abra o caso **483 · Estação Penha – Norte**. O mapa mostra a linha 483 **ao vivo**: trajeto oficial, cada ônibus com direção e situação, e a chuva perto do ponto.
+4. Leia "O que a IA encontrou", a "Revisão independente" e "Por que este caso precisa de você".
+5. Clique em **Editar texto**, ajuste o aviso e clique em **Publicar com este texto**. A decisão fica registrada no seu usuário.
+6. Clique em **Ver como o passageiro vê**: o aviso aparece no app em segundos.
+
+**App do passageiro** (sem login): _(link)/passageiro_. Escolha a linha 483 e um ponto no meio do trajeto (ex.: Parque Vitória). A previsão é calculada **agora**, com a posição real dos ônibus (GTFS-RT) e o trajeto oficial (GTFS), com faixa de incerteza em 20 pontos.
+
+Entregáveis: `/export/eventos.csv` e `/export/decisoes.csv` na API. Fontes de dados e como foram validadas: [docs/FONTES_DE_DADOS.md](docs/FONTES_DE_DADOS.md).
 
 ## Arquitetura
 
@@ -80,7 +86,7 @@ _(preencher: ferramentas de IA usadas no desenvolvimento e em quê.)_
 ```
 backend/    FastAPI · contratos em app/schemas.py · /docs (Swagger)
 frontend/   Next.js · Central (/) e Passageiro (/passageiro)
-docs/       ARQUITETURA.md (como tudo funciona, em linguagem simples) · identidade-visual.html
+docs/       ARQUITETURA.md (como tudo funciona) · FONTES_DE_DADOS.md (fontes validadas) · identidade-visual.html
 .github/    CI: lint, testes, typecheck, build e imagem Docker
 ```
 

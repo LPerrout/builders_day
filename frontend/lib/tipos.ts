@@ -48,6 +48,8 @@ export interface Ponto {
   stop_id: string;
   stop_name: string;
   sentido: string;
+  lat: number | null;
+  lon: number | null;
 }
 
 export interface LinhaDemo {
@@ -110,6 +112,7 @@ export interface CasoResumo {
   atualizado_em: string;
   confianca: number | null;
   risco: number | null;
+  progresso: string[];
 }
 
 export interface Decisao {
@@ -117,6 +120,25 @@ export interface Decisao {
   operador: string;
   decidido_em: string;
   texto_final: string | null;
+  nivel: NivelAviso | null;
+  motivo: string | null;
+}
+
+export interface RegistroDecisao {
+  id_caso: string;
+  linha: string;
+  tipo: TipoEvento;
+  titulo: string;
+  sugestao_ia: NivelAviso;
+  texto_sugerido: string | null;
+  confianca_ia: number | null;
+  decisao: DecisaoHumana;
+  texto_final: string | null;
+  motivo: string | null;
+  operador: string;
+  decidido_em: string;
+  modelo_investigador: string | null;
+  modelo_triagem: string | null;
 }
 
 export interface CasoDetalhe extends CasoResumo {
@@ -153,4 +175,96 @@ export interface Metricas {
   meta_concordancia: number;
   previsao_dentro_2min: number | null;
   previsao_amostras: number;
+  aguardando_operador: number;
+  casos_hoje_por_tipo: Record<string, number>;
+  tempo_medio_etapa_ms: Record<string, number>;
+}
+
+// ---------------------------------------------------------------- dados ao vivo (mapa, cidade, fontes)
+
+export type Situacao = "movimento" | "parado" | "ponto_final" | "indefinido";
+
+/** Qual fonte de posições está ativa e quanto da frota ela cobre. */
+export interface ResumoFontePosicoes {
+  fonte_posicoes: "its" | "gtfs_rt" | null;
+  fonte_posicoes_nome: string;
+  veiculos_no_ultimo_ciclo: number;
+  referencia_frota_por_minuto: number;
+  cobertura_estimada: number | null;
+}
+
+export interface VeiculoAoVivo {
+  id_veiculo: string;
+  lat: number;
+  lon: number;
+  rumo: number | null;
+  velocidade_kmh: number | null;
+  idade_s: number;
+  destino: string | null;
+  shape_id: string | null;
+  situacao: Situacao;
+  situacao_texto: string;
+}
+
+export interface ParadaMapa {
+  stop_id: string;
+  nome: string;
+  lat: number;
+  lon: number;
+}
+
+export interface TracadoMapa {
+  shape_id: string;
+  destino: string;
+  direction_id: string;
+  cor: string;
+  pontos: [number, number][];
+  paradas: ParadaMapa[];
+}
+
+export interface EstacaoChuva {
+  nome: string;
+  lat: number;
+  lon: number;
+  mm_15min: number | null;
+  mm_1h: number | null;
+  mm_24h: number | null;
+  intensidade: string;
+  medido_em: string | null;
+  distancia_km?: number;
+}
+
+export interface MapaLinha extends ResumoFontePosicoes {
+  linha: string;
+  nome_linha: string;
+  ponto_referencia: ParadaMapa;
+  tracados: TracadoMapa[];
+  veiculos: VeiculoAoVivo[];
+  resumo_frota: { total: number; movimento: number; parado: number; ponto_final: number; indefinido: number };
+  chuva_proxima: EstacaoChuva[];
+}
+
+export interface MapaPonto {
+  ponto: ParadaMapa;
+  destino: string;
+  pontos: [number, number][];
+  veiculos: VeiculoAoVivo[];
+}
+
+export interface Cidade extends ResumoFontePosicoes {
+  onibus_ao_vivo: number;
+  chuva_medida_em: string | null;
+  estacoes_total: number;
+  estacoes_com_chuva: number;
+  maior_chuva: EstacaoChuva | null;
+}
+
+export interface EstadoFonte {
+  id: string;
+  nome: string;
+  url: string;
+  disponivel: boolean;
+  ultimo_ok: string | null;
+  ultima_falha: string | null;
+  detalhe: string;
 }

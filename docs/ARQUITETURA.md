@@ -25,6 +25,10 @@ O GPS dos ônibus entra, o sistema descobre sozinho o que saiu do planejado, uma
 
 Hoje os passos 3, 5 e 9 usam **dados de exemplo** (a tela mostra uma faixa amarela avisando). Os passos 6, 7 e 8 já funcionam de verdade.
 
+**Já é dado real, ao vivo:** o mapa da linha (trajeto do GTFS e ônibus do GTFS-RT da SMTR), a situação de cada ônibus, a chuva perto do caso (Alerta Rio) e a previsão de chegada do passageiro. As fontes e a validação estão em [FONTES_DE_DADOS.md](FONTES_DE_DADOS.md).
+
+**Acesso:** a Central exige login do operador (senha com hash scrypt, sessão com token assinado e prazo de 12 h, limite de tentativas). O app do passageiro é aberto.
+
 ## Onde fica cada coisa
 
 ```
@@ -34,15 +38,21 @@ builders_day/
 │       ├── main.py               liga tudo: cria a API e as rotas
 │       ├── config.py             configurações por variável de ambiente
 │       ├── dominio/modelos.py    O CONTRATO: formato de caso, decisão, aviso, previsão
-│       ├── nucleo/               DADOS (Marcos): GPS, GTFS, previsão de chegada
-│       │   ├── previsao.py       interface que a previsão real precisa seguir
-│       │   └── exemplo.py        previsão de exemplo
+│       ├── nucleo/               DADOS (Marcos): fontes externas e previsão
+│       │   ├── gtfs.py           trajetos e pontos oficiais (GTFS SMTR)
+│       │   ├── frota_ao_vivo.py  ônibus agora (GTFS-RT SMTR) e situação de cada um
+│       │   ├── chuva.py          pluviômetros do Alerta Rio
+│       │   ├── eta_ao_vivo.py    previsão de chegada com dados reais (versão 0)
+│       │   ├── fontes.py         saúde de cada fonte
+│       │   ├── previsao.py       interface que qualquer previsão segue
+│       │   └── exemplo.py        previsão de exemplo (usada nos testes)
 │       ├── agentes/              IA (Tiago): detecção, investigação, revisão, encaminhamento
 │       │   ├── politica.py       regra de quando chamar o operador (pronta, com testes)
 │       │   └── exemplo.py        casos de exemplo
 │       ├── servicos/             peças de apoio
 │       │   ├── relogio.py        horário do sistema (real ou simulado)
 │       │   ├── repositorio.py    guarda casos, decisões e avisos
+│       │   ├── autenticacao.py   login do operador
 │       │   └── eventos.py        avisa as telas quando algo muda
 │       ├── api/rotas.py          endereços da API, separados por quem usa
 │       └── entregas/             eventos.csv e decisoes.csv no formato da organização
@@ -64,6 +74,11 @@ Lista completa e testável em `/docs` (Swagger).
 
 | Endereço | Para quê |
 | --- | --- |
+| `POST /auth/entrar` | Login do operador (devolve o token) |
+| `GET /fontes` | Saúde de cada fonte de dados externa |
+| `GET /cidade` | Ônibus ativos na cidade e chuva agora (operador) |
+| `GET /linhas/{linha}/mapa` | Trajeto, ônibus ao vivo, situação e chuva da linha (operador) |
+| `GET /ponto/mapa` | Ponto, trajeto e ônibus chegando (passageiro) |
 | `GET /relogio` | Horário do sistema e se está em simulação |
 | `GET /casos` | Fila de casos |
 | `GET /casos/{id}` | Tudo sobre um caso: investigação, revisão, histórico |

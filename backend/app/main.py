@@ -2,9 +2,9 @@
 
 Mapa do backend (detalhes em docs/ARQUITETURA.md):
     dominio/   tipos compartilhados (o contrato)
-    nucleo/    dados: GPS, GTFS, gêmeo digital, previsão        (Marcos)
+    nucleo/    dados: GTFS, GTFS-RT, chuva, previsão           (Marcos)
     agentes/   Sentinela, Investigador, Crítico, política        (Tiago)
-    servicos/  relógio, repositório de casos, eventos ao vivo
+    servicos/  relógio, repositório, eventos ao vivo, autenticação
     api/       rotas HTTP por público
     entregas/  CSVs no formato da organização
 """
@@ -18,12 +18,19 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .agentes import exemplo as casos_exemplo
 from .api import estado
-from .api.rotas import entregas, operador, passageiro, sistema
+from .api.rotas import auth, entregas, operador, passageiro, sistema
 from .config import config
+from .nucleo.chuva import chuva
+from .nucleo.frota_ao_vivo import frota
+from .nucleo.gtfs import gtfs
 
 
 @asynccontextmanager
 async def ciclo_de_vida(_: FastAPI):
+    if config.fontes_ao_vivo:
+        gtfs.carrega_em_segundo_plano()  # GTFS da SMTR (traçados e pontos)
+        frota.iniciar()  # GTFS-RT da SMTR a cada 30 s
+        chuva.iniciar()  # Alerta Rio a cada 2 min
     if config.mock:
         casos_exemplo.semear(estado.repositorio, estado.relogio.agora())
     yield
@@ -41,5 +48,5 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
-for rotas in (sistema, operador, passageiro, entregas):
+for rotas in (auth, sistema, operador, passageiro, entregas):
     app.include_router(rotas)
