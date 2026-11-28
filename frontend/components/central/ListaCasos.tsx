@@ -4,13 +4,13 @@ import { useMemo, useState } from "react";
 import { Etiqueta } from "@/components/ui/Etiqueta";
 import { hora, pct } from "@/lib/formato";
 import { STATUS, STATUS_DECIDIVEL, STATUS_IA_TRABALHANDO, TIPO } from "@/lib/textos";
-import type { CasoResumo, TipoEvento } from "@/lib/tipos";
+import type { CasoResumo, EstadoFonte, TipoEvento } from "@/lib/tipos";
 
 type Filtro = "aguardando" | "ia" | "encerrados" | "todos";
 
 const FILTROS: { id: Filtro; rotulo: string; casa: (c: CasoResumo) => boolean }[] = [
   { id: "aguardando", rotulo: "Aguardando você", casa: (c) => STATUS_DECIDIVEL.has(c.status) },
-  { id: "ia", rotulo: "IA trabalhando", casa: (c) => STATUS_IA_TRABALHANDO.has(c.status) },
+  { id: "ia", rotulo: "Em análise", casa: (c) => STATUS_IA_TRABALHANDO.has(c.status) },
   { id: "encerrados", rotulo: "Encerrados", casa: (c) => !STATUS_DECIDIVEL.has(c.status) && !STATUS_IA_TRABALHANDO.has(c.status) },
   { id: "todos", rotulo: "Todos", casa: () => true },
 ];
@@ -21,11 +21,13 @@ export function ListaCasos({
   selecionado,
   onSelecionar,
   erro,
+  sentinela,
 }: {
   casos: CasoResumo[];
   selecionado: string | null;
   onSelecionar: (id: string) => void;
   erro: string | null;
+  sentinela: EstadoFonte | null;
 }) {
   const [filtro, setFiltro] = useState<Filtro>("aguardando");
   const [tipo, setTipo] = useState<TipoEvento | "">("");
@@ -79,6 +81,11 @@ export function ListaCasos({
         </select>
       </div>
 
+      {sentinela && (
+        <p className={`estado-sentinela${sentinela.detalhe.startsWith("ativa") ? "" : " aquecendo"}`} title={sentinela.detalhe}>
+          <b>Detecção ao vivo:</b> {sentinela.detalhe}
+        </p>
+      )}
       {erro && <p className="vazio erro">{erro}</p>}
       <ul className="lista-casos">
         {visiveis.map((c) => {

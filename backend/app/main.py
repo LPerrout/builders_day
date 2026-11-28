@@ -19,6 +19,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .agentes import exemplo as casos_exemplo
+from .agentes.orquestrador import montar  # registra a fonte "sentinela" em /fontes
 from .api import estado
 from .api.rotas import auth, entregas, operador, passageiro, sistema
 from .config import config
@@ -37,9 +38,8 @@ async def ciclo_de_vida(_: FastAPI):
     if config.mock:
         casos_exemplo.semear(estado.repositorio, estado.relogio.agora())
     else:
-        # Sentinela + Investigador + Crítico + política + Aprendiz em segundo plano (replay do 21/11)
-        from .agentes.orquestrador import montar
-
+        # Sentinela + Investigador + Crítico + política + Aprendiz em segundo plano
+        # (GPS ao vivo; replay do 21/11 com SENTINELA_FONTE=replay)
         estado.orquestrador = montar(estado, config)
         if estado.orquestrador is not None:
             tarefa_agentes = asyncio.create_task(estado.orquestrador.rodar())

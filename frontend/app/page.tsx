@@ -10,7 +10,7 @@ import { Cabecalho } from "@/components/layout/Cabecalho";
 
 /** Central do operador (exige login): indicadores no topo, fila à esquerda, caso com mapa ao vivo à direita. */
 export default function CentralDoOperador() {
-  const { autorizado, casos, metricas, cidade, selecionado, setSelecionado, caso, erro, recarregar } = useCentral();
+  const { autorizado, casos, metricas, cidade, sentinela, selecionado, setSelecionado, caso, erro, recarregar } = useCentral();
   const [aviso, setAviso] = useState<string | null>(null);
   useEffect(() => {
     if (!aviso) return;
@@ -31,7 +31,7 @@ export default function CentralDoOperador() {
       <main className="pagina">
         <Indicadores metricas={metricas} cidade={cidade} />
         <div className="area">
-          <ListaCasos casos={casos} selecionado={selecionado} onSelecionar={setSelecionado} erro={erro} />
+          <ListaCasos casos={casos} selecionado={selecionado} onSelecionar={setSelecionado} erro={erro} sentinela={sentinela} />
           {caso ? (
             <DetalheCaso
               caso={caso}
@@ -41,7 +41,11 @@ export default function CentralDoOperador() {
               }}
             />
           ) : (
-            <section className="cartao vazio">Escolha um caso na fila para ver os detalhes.</section>
+            <section className="cartao vazio">
+              {casos.length === 0
+                ? "A Sentinela está acompanhando os ônibus ao vivo. Quando algo sair do normal, o caso aparece na fila."
+                : "Escolha um caso na fila para ver os detalhes."}
+            </section>
           )}
         </div>
       </main>

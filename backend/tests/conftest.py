@@ -4,3 +4,4 @@ import os
 os.environ.setdefault("FONTES_AO_VIVO", "false")
 os.environ.setdefault("OPERADOR_DEMO_USUARIO", "teste")
 os.environ.setdefault("OPERADOR_DEMO_SENHA", "senha-de-teste")
+os.environ.setdefault("MOCK", "true")  # só nos testes: casos de exemplo fixos; rodando, MOCK=false

@@ -9,6 +9,7 @@ COPY requirements.txt .
 RUN pip install -r requirements.txt
 
 COPY app ./app
+COPY dados_historicos ./dados_historicos
 
 # Railway injeta $PORT. Um único processo: API + tarefas de fundo (ingestão, Sentinela, agentes).
 EXPOSE 8000

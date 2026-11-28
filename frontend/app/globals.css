@@ -394,3 +394,5 @@ a.botao { text-decoration: none; }
 .sugestoes button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px; border: 0; background: transparent; text-align: left; border-radius: 4px; cursor: pointer; min-height: 44px; }
 .sugestoes li[aria-selected="true"] button, .sugestoes button:hover { background: var(--marca-suave); }
 .consulta select { font-size: 16px; min-height: 48px; }
+.estado-sentinela { margin: 8px 16px 0; padding: 8px 10px; border-radius: var(--raio-sm); background: var(--ok-suave); color: var(--texto); font-size: var(--t-xs); }
+.estado-sentinela.aquecendo { background: #fff8e6; }

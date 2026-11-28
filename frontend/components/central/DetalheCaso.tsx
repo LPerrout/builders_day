@@ -80,7 +80,7 @@ export function DetalheCaso({ caso, onDecidido }: { caso: CasoDetalhe; onDecidid
           )}
           {caso.confianca != null && (
             <div className="numero">
-              <span>Confiança da IA</span>
+              <span>{caso.parecer || caso.dossie ? "Confiança da IA" : "Confiança da regra"}</span>
               <b>{pct(caso.confianca)}</b>
             </div>
           )}
