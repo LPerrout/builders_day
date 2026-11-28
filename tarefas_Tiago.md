@@ -23,8 +23,9 @@ Legenda: ✅ feito · 🔧 em andamento · ⏳ depende de outra pessoa
 - [x] `GerenciadorCasos`: um caso por chave, que abre, atualiza e encerra
 - [x] Replay do 21/11 com normal de 07 e 14/11 (`backend/scripts/rodar_sentinela.py`): ~60 ms por ciclo, 402 casos em 70 min (164 comboios, 120 atrasos, 118 buracos)
 - [x] Testes (`backend/tests/test_sentinela.py`). 19 testes passando, ruff ok
-- [ ] Ajustar volume: 402 casos é muito para os agentes. Definir quantos por ciclo vão ao Investigador (só alta e média, ou top N por risco)
-- [ ] Conferir comboios com diferença de ~5 s em 9 pontos: pode ser o mesmo ônibus com dois GPS
+- [ ] Ajustar volume: 306 casos em 70 min (183 de alta/média) ainda é muito para os agentes. Definir quantos por ciclo vão ao Investigador (só alta e média, ou top N por risco)
+- [x] Comboio que é o mesmo ônibus com dois GPS: par a ≤ 8 s de média e ≤ 6 s de desvio em 5+ pontos vira `duplicatas_suspeitas`, não comboio. Só 2–3 pares por dia (ex.: 638 "44675 Exc" + B44675); os outros ~160 comboios são reais (mediana de ~24 s)
+- [x] Mesma chave que volta em até 20 min reabre o MESMO caso (ação "reaberto"), sem caso novo. Replay 21/11: 401 → 306 casos (comboio 163→138, atraso 120→91, buraco 118→77). 20 min pega ~90% da redução possível (piso 297); 4 testes novos (80 no total)
 - [ ] ⏳ Trocar a fonte de passagens pelo gêmeo do Marcos (T9) quando existir, mantendo `novas_ate(agora)`
 - [ ] ⏳ Combinar com o Marcos: o `NormalHistorico` dele (T13) mantém `intervalo()`, `tempo_trecho()` e `proximo_ponto()`
 - [ ] Avisar o time: a `chave` usa `tipo:linha:destino:alvo` (alvo = traçado, par de veículos ou veículo), não `stop_id`
@@ -65,29 +66,49 @@ Em `backend/app/agentes/ferramentas.py`. Todas leem o estado da Sentinela, entã
 - [x] Status: `investigando` → `em_revisao` (vai ao Crítico) ou `nao_verificado`
 - [x] Testes com modelo falso (`tests/test_investigador.py`). 32 testes passando no total
 - [x] Rodada real (`scripts/investigar_caso.py`, 21/11 até 14h00Z): 3 casos, 20–42 s e US$ 0,003–0,007 por caso. O modelo achou sozinho os comboios que causaram os buracos
-- [ ] Caso que gasta as 6 consultas vira `nao_verificado` (aconteceu 1 de 3). Decidir: subir para 8 ou aceitar
-- [ ] `critico.py`: recebe o dossiê em JSON, 1–2 ferramentas, devolve `Parecer` (veredito, confiança, furo)
-- [x] Limites no Investigador: 6 consultas, prazo de 75 s, timeout de 10 s por ferramenta
-- [ ] No máximo 1 volta de contestação (Investigador ↔ Crítico)
+- [x] Limite do Investigador subiu de 6 para 8 consultas: o caso 867 agora termina e vai ao Crítico (77 s, US$ 0,010 com o Crítico)
+- [x] `critico.py`: recebe caso + dossiê (sem o raciocínio do Investigador), até 2 consultas com recibos `C1`/`C2`, devolve `Parecer` (veredito, confiança, motivos, furo). Não muda o status
+- [x] Testes do Crítico com modelo falso (`tests/test_critico.py`, 7 testes)
+- [x] Rodada real do Crítico (`scripts/investigar_caso.py --casos 3 --critico`): gpt-oss-120b, 1–2 consultas, US$ 0,004–0,007 e 24–49 s por caso (Investigador + Crítico)
+  - 863: confirmou o buraco já fechado (0,90) → política arquivaria, sem aviso
+  - SV774: **derrubou** o alerta do Investigador (0,90): há ônibus a poucos minutos do ponto → política arquivaria
+  - 867: o Investigador esgotou as 6 consultas (`nao_verificado`), então o Crítico não rodou
+- [x] Crítico com `temperature=0` e regra de decisão em ordem no prompt (contradição → derruba; alternativa não descartada → enfraquece/pede prova; aviso exagerado → enfraquece; senão confirma)
+- [x] Teste de estabilidade (mesmo dossiê, 3 revisões): SV774 e 867 estáveis (enfraquece ×3); 863 ainda oscila (confirma, confirma, derruba)
+- [x] Voto de 3 revisões no Crítico (`Critico(votos=3)`, padrão): 3 revisões em paralelo, maioria simples; sem maioria → "enfraquece"; confiança = mediana do lado vencedor; passo "votacao" no rastro (`tests/test_critico_voto.py`, 6 testes; 71 no total)
+- [x] Estabilidade real com voto (mesmo dossiê, 3 rodadas): 863 confirma ×3; SV774 confirma ×3; 867 enfraquece, enfraquece, confirma. Antes do voto, 1 caso oscilava entre confirma e derruba
+- [ ] Custo do Crítico triplica (≈ US$ 0,001–0,002 → 0,003–0,006 por caso); o tempo fica igual (paralelo)
+- [x] Crítico também recebe `regras_do_manual` (`revisar(caso, regras_do_manual=...)`)
+- [ ] Volta de contestação (`pede_mais_prova`) ainda não apareceu numa rodada real: 0 em ~12 casos. Com a regra de decisão do prompt, o Crítico prefere "enfraquece". Aceitar (o caso vai ao operador como contestado) ou incentivar `pede_mais_prova` no prompt
+- [x] Limites no Investigador: 8 consultas, prazo de 75 s, timeout de 10 s por ferramenta
+- [x] Investigador aceita `contestacao=` (o furo do Crítico) para a segunda volta
+- [ ] Quem chama Investigador → Crítico → `politica.encaminhar()` e grava/publica o caso: **ainda não definido** (fora do plano; decidir com o time)
 - [x] Cada passo registrado em `caso.passos` (ferramenta, recibo, resumo, ms, tokens, custo)
+- [x] **Recibos completos no caso** (`CasoDetalhe.recibos`, modelo `Recibo` em `modelos.py`): id, agente, rodada, ferramenta, argumentos e o resultado inteiro. Saem em `GET /casos/{id}`, e qualquer prova pode ser conferida contra o dado original (`tests/test_recibos.py`, 4 testes; 75 no total)
+- [x] Ids sem colisão entre rodadas: Investigador `R1…` e, na contestação, `R2-1…`; Crítico `C1.1`, `C2.1`, `C3.1` (voto) e `C2-1.1…` na 2ª revisão
+- [x] Rodada real: 863 guardou 7 recibos (R1–R6 e C2.1), 8,2 kB por caso
+- [x] **Bug corrigido:** o texto da contestação não chegava ao Investigador na 2ª volta (agora vai, com o dossiê anterior)
+- [ ] ⏳ Luiz: espelhar `Recibo` e `recibos` em `frontend/lib/tipos.ts` e, no dossiê, deixar clicar na prova para ver o recibo
+- [ ] ⏳ Os recibos ficam em memória como o resto do caso (depende da persistência)
 
-## 5. Orquestrador
+## 5. Registro, métricas e Aprendiz (T18, T21)
 
-- [ ] Ciclo: Sentinela → Investigador → recibos → Crítico → `politica.encaminhar()` → `repositorio.salvar_caso()` → `eventos.publicar()`
-- [ ] Fila assíncrona com paralelismo limitado
-- [ ] Rodar em segundo plano no `main.py` (modo replay e ao vivo) e desligar o `MOCK`
-
-## 6. Registro, métricas e Aprendiz (T18, T21)
-
-- [ ] Corrigir a concordância em `repositorio.metricas()`: comparar a recomendação da IA com a decisão humana (hoje conta todo "não rejeitou" como concordância)
-- [ ] Mostrar a concordância **antes × depois** do Aprendiz, medida em casos novos
+- [x] Concordância documentada (aceitou/ajustou = concordou; rejeitou = discordou) + `aceitas_sem_ajuste`
+- [x] Concordância **antes × depois** do Aprendiz em `/metricas`; casos que originaram regras ficam fora do "depois" (`tests/test_metricas.py`)
+- [ ] ⏳ Luiz: mostrar no painel os campos novos de `Metricas` (`concordancia_antes_aprendiz`, `concordancia_depois_aprendiz`, `decisoes_*_aprendiz`, `aceitas_sem_ajuste`, `regras_ativas`), sempre com o n de cada lado
 - [ ] ⏳ Persistir decisões fora da memória (SQLite em volume ou Postgres no Railway). Combinar com o Luiz
-- [ ] `aprendiz.py`: decisões viram `RegraManual`, que entra no contexto do Investigador e do Crítico
+- [x] `aprendiz.py`: decisões novas (mín. 2) viram até 3 `RegraManual` com origem nos casos; valida ids, tamanho e duplicata; `regras_para_prompt()` entrega as ativas (`tests/test_aprendiz.py`, 8 testes)
+- [x] Rodada real do Aprendiz (Sonnet 5.5) com 6 casos reais e decisões **simuladas** de operador (script no scratchpad, nada gravado): gerou 2 regras com origem nos casos rejeitados, ex. "Quando o Crítico enfraquece ou derruba o caso, não recomendar aviso…" (origem SN-0124, SN-0105). Chamado de novo com os mesmos casos: 0 regras (não repete)
+- [x] Passar as regras ao Crítico também
 
-## 7. Se sobrar tempo
+## 6. Se sobrar tempo
 
-- [ ] T23 · Alternativa ao passageiro (`alternativas(stop_id, linha, t)`)
-- [ ] Estrategista simplificado ("segurar o ônibus B 3 min")
+- [x] T23 · Ferramenta `alternativas(stop_id, linha_afetada)`: outras linhas no mesmo ponto com 2+ pontos em comum à frente e estimativa de chegada (`tests/test_alternativas.py`, 7 testes)
+- [ ] ⏳ Mostrar a alternativa no app do passageiro (Luiz) e, quando houver GTFS no backend (Marcos), usar o GTFS em vez das passagens vistas
+- [x] Estrategista simplificado (`estrategista.py`): segurar o ônibus de trás do comboio x min = (intervalo atrás − à frente)/2, até 6 min (`tests/test_estrategista.py`)
+- [x] Ferramenta `sugerir_retencao(linha, sentido)` registrada: o Investigador já usou numa rodada real (comboio da 918)
+- [x] Estrategista também trata buraco: segura o veículo que mais equaliza (maior atrás − frente); campo `motivo` = "comboio" (frente < 30% do normal) ou "buraco" (`tests/test_estrategista.py`)
+- [ ] Estrategista ainda precisa de 3+ veículos vistos no traçado e não trata o vazio antes do primeiro/depois do último ônibus
 
 ## Lembretes para o time
 

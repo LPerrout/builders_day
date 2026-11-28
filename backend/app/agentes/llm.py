@@ -276,6 +276,7 @@ async def rodar_agente(
     agora: Callable[[], datetime] = _agora_utc,
     prefixo_recibo: str = "R",
     raciocinio: str | None = "low",
+    temperatura: float = 0.2,
 ) -> ResultadoAgente:
     """Roda um agente com ferramentas até ele dar a resposta final.
 
@@ -324,6 +325,7 @@ async def rodar_agente(
                     max_tokens=max_tokens,
                     usar_ferramentas=pode_usar,
                     raciocinio=raciocinio,
+                    temperatura=temperatura,
                     json_obrigatorio=json_final and not ferramentas,
                 ),
                 timeout=max(restante(), 5),
@@ -415,6 +417,33 @@ def extrair_json(texto: str) -> dict[str, Any]:
         if isinstance(valor, dict):
             return valor
     raise ErroLLM(f"A resposta não trouxe um objeto JSON: {texto[:200]!r}")
+
+
+def proxima_rodada(caso: Any, agente: str) -> int:
+    """1 na primeira execução do agente neste caso, 2 na segunda (contestação)..."""
+    return 1 + max((r.rodada for r in caso.recibos if r.agente == agente), default=0)
+
+
+def guardar_recibos(caso: Any, resultado: ResultadoAgente, agente: str, rodada: int, em: datetime) -> int:
+    """Copia o dado completo de cada recibo da execução para o caso. Devolve quantos foram guardados."""
+    from ..dominio.modelos import Recibo
+
+    existentes = {r.id for r in caso.recibos}
+    novos = [
+        Recibo(
+            id=rid,
+            agente=agente,
+            rodada=rodada,
+            ferramenta=str(r["ferramenta"]),
+            argumentos=dict(r.get("argumentos") or {}),
+            resultado=r.get("resultado"),
+            em=em,
+        )
+        for rid, r in resultado.recibos.items()
+        if rid not in existentes
+    ]
+    caso.recibos.extend(novos)
+    return len(novos)
 
 
 def recibos_validos(refs: list[str], resultado: ResultadoAgente) -> list[bool]:

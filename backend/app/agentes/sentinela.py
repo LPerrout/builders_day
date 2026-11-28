@@ -9,6 +9,14 @@ Regras (todas por linha + traçado, que dá o sentido):
            intervalo normal e de normal + 10 min, com a linha ativa no traçado. Um caso por traçado, no ponto mais grave.
 - comboio: dois veículos da mesma linha e traçado passaram juntos (até 60 s) em 5 ou mais pontos,
            fora da saída do terminal, numa linha cujo intervalo normal é de pelo menos 6 min.
+           Pares colados demais não são comboio: com diferença média de até 8 s e desvio de até 6 s
+           nesses pontos, é quase certo o mesmo ônibus com dois equipamentos de GPS (ou registro
+           duplicado). Eles ficam em `duplicatas_suspeitas` para o Investigador e não abrem caso.
+           Base do critério (replays de 07, 14 e 21/11, pares com 5+ pontos juntos no dia): 154 a
+           170 pares por dia, quase todos com média de 20 a 45 s e desvio mediano de 15 s; só 1 a 3
+           por dia ficam com média até 8 s (por exemplo 638: "44675 Exc" e B44675, média de 2,8 s,
+           desvio de 2,3 s em 23 pontos; 2336: D17510 e D87860, 1,7 s e 2,5 s em 28 pontos), e nenhum
+           par se repete de um dia para o outro. No replay de 21/11 o critério tira 2 pares.
 - atraso:  o veículo levou 1,8x o normal (e 6 min a mais) nos últimos trechos. Com o gêmeo
            digital ligado (`detectar_parado=True`), também o veículo parado depois de um ponto há
            3x o tempo normal do trecho seguinte (e 6 min a mais).
@@ -47,6 +55,9 @@ JUNTOS_S = 60
 MIN_PONTOS_COMBOIO = 5
 JANELA_COMBOIO_MIN = 15.0
 INTERVALO_MIN_COMBOIO = 6.0
+# colados demais para serem dois ônibus: provável GPS duplicado, não comboio
+DUPLICATA_DIF_MEDIA_S = 8.0
+DUPLICATA_DESVIO_S = 6.0
 
 # atraso
 RAZAO_ATRASO = 1.8
@@ -60,6 +71,8 @@ PRIMEIROS_PONTOS = 3  # parado no início do traçado é espera de saída no ter
 
 # casos
 CICLOS_PARA_ENCERRAR = 2
+# condição que volta com a mesma chave dentro desse prazo reabre o caso encerrado (não cria outro)
+REABRIR_APOS_MIN = 20.0
 
 
 def _hhmmss(t: datetime) -> str:
@@ -108,6 +121,8 @@ class Sentinela:
         self._veiculo: dict[str, deque[Passagem]] = defaultdict(lambda: deque(maxlen=80))
         self._ultima_no_tracado: dict[tuple[str, str], datetime] = {}
         self._pontos_do_tracado: dict[tuple[str, str], set[str]] = defaultdict(set)
+        # pares (ordenados) que andam colados demais para serem dois ônibus: provável GPS duplicado
+        self.duplicatas_suspeitas: dict[tuple[str, str], dict] = {}
 
     # ------------------------------------------------------------------ entrada
 
@@ -242,12 +257,22 @@ class Sentinela:
             if len(encontros) < MIN_PONTOS_COMBOIO:
                 continue
             a, b = max(encontros, key=lambda e: e[1].instante)
+            difs = [abs((y.instante - x.instante).total_seconds()) for x, y in encontros]
+            dif_media = sum(difs) / len(difs)
+            desvio = (sum((d - dif_media) ** 2 for d in difs) / len(difs)) ** 0.5
+            if dif_media <= DUPLICATA_DIF_MEDIA_S and desvio <= DUPLICATA_DESVIO_S:
+                self.duplicatas_suspeitas[(v1, v2)] = {
+                    "servico": servico,
+                    "pontos": len(encontros),
+                    "dif_media_s": round(dif_media, 1),
+                    "desvio_s": round(desvio, 1),
+                    "visto_em": agora,
+                }
+                continue
             normal = self.normal.intervalo(servico, shape_id, a.stop_id)
             if normal is None or normal.minutos < INTERVALO_MIN_COMBOIO:
                 continue
             n = len(encontros)
-            difs = [abs((y.instante - x.instante).total_seconds()) for x, y in encontros]
-            dif_media = sum(difs) / len(difs)
             saida.append(
                 Candidato(
                     chave=f"comboio:{servico}:{a.destino}:{v1}+{v2}",
@@ -373,7 +398,7 @@ class Sentinela:
 
 @dataclass
 class Mudanca:
-    acao: str  # "aberto" | "atualizado" | "encerrado"
+    acao: str  # "aberto" | "atualizado" | "encerrado" | "reaberto"
     caso: CasoDetalhe
     candidato: Candidato | None
 
@@ -386,12 +411,18 @@ class GerenciadorCasos:
 
     Não mexe no status de um caso que já saiu da Sentinela (investigando, com operador...):
     só registra no histórico que a condição mudou ou terminou.
+
+    Ações devolvidas em `Mudanca.acao`: "aberto", "atualizado", "encerrado" e "reaberto".
+    "reaberto": a chave voltou até `REABRIR_APOS_MIN` minutos depois de encerrada (a condição
+    oscila); o mesmo caso volta para os abertos em vez de nascer um novo. O status só volta a
+    `novo` se a própria Sentinela o arquivou; em qualquer outro status ele é mantido.
     """
 
     def __init__(self, prefixo_id: str = "SN") -> None:
         self.prefixo_id = prefixo_id
         self._abertos: dict[str, CasoDetalhe] = {}
         self._ausencias: dict[str, int] = {}
+        self._encerrados: dict[str, tuple[CasoDetalhe, datetime]] = {}
         self._contador = 0
 
     def _novo_id(self) -> str:
@@ -406,6 +437,10 @@ class GerenciadorCasos:
             self._ausencias.pop(c.chave, None)
             caso = self._abertos.get(c.chave)
             if caso is None:
+                caso = self._reabrir(c, agora)
+                if caso is not None:
+                    mudancas.append(Mudanca("reaberto", caso, c))
+                    continue
                 caso = self._criar(c, agora)
                 self._abertos[c.chave] = caso
                 mudancas.append(Mudanca("aberto", caso, c))
@@ -420,8 +455,42 @@ class GerenciadorCasos:
                 caso = self._abertos.pop(chave)
                 self._ausencias.pop(chave, None)
                 self._encerrar(caso, agora)
+                self._encerrados[chave] = (caso, agora)
                 mudancas.append(Mudanca("encerrado", caso, None))
+        prazo = timedelta(minutes=REABRIR_APOS_MIN)
+        for chave in [k for k, (_, t) in self._encerrados.items() if agora - t >= prazo]:
+            del self._encerrados[chave]
         return mudancas
+
+    def _reabrir(self, c: Candidato, agora: datetime) -> CasoDetalhe | None:
+        achado = self._encerrados.get(c.chave)
+        if achado is None:
+            return None
+        caso, quando = achado
+        if agora - quando >= timedelta(minutes=REABRIR_APOS_MIN):
+            del self._encerrados[c.chave]
+            return None
+        del self._encerrados[c.chave]
+        ultimo = caso.passos[-1] if caso.passos else None
+        if (
+            caso.status is StatusCaso.arquivado
+            and ultimo
+            and ultimo.agente == "sentinela"
+            and ultimo.acao == "encerrado"
+        ):
+            caso.status = StatusCaso.novo
+        caso.passos.append(
+            PassoAgente(
+                em=agora,
+                agente="sentinela",
+                acao="reaberto",
+                resumo=f"A condição voltou {_fmt(_min(agora - quando))} min após o encerramento: caso reaberto.",
+            )
+        )
+        self._atualizar(caso, c, agora)
+        caso.atualizado_em = agora
+        self._abertos[c.chave] = caso
+        return caso
 
     def abertos(self) -> list[CasoDetalhe]:
         return list(self._abertos.values())

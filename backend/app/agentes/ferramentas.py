@@ -12,7 +12,7 @@ Cada resultado vira um recibo no laço do agente (`llm.rodar_agente`). Os horár
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from ..servicos.repositorio import CasoNaoEncontrado, Repositorio
@@ -22,6 +22,8 @@ from .passagens import Passagem
 from .sentinela import Sentinela
 
 MAX_ITENS = 25
+MAX_PROXIMOS = 10  # pontos à frente da linha afetada considerados em `alternativas`
+MIN_PONTOS_EM_COMUM = 2
 
 
 def _t(t: datetime) -> str:
@@ -217,6 +219,107 @@ class Ferramentas:
             )
         return {"linha": linha, "stop_id": stop_id, "normal": resultado or "sem histórico para este ponto"}
 
+    def alternativas(self, stop_id: str, linha_afetada: str, max_resultados: int = 3) -> dict[str, Any]:
+        """Outras linhas que param em `stop_id` e seguem por pelo menos 2 dos próximos pontos da linha afetada."""
+        agora = self.agora()
+        # próximos pontos da linha afetada depois de P, por traçado: [(stop_id, nome)]
+        a_frente: list[list[tuple[str, str]]] = []
+        for shape_id in self.sentinela.tracados_da_linha(linha_afetada):
+            pontos = self.sentinela.pontos_do_tracado(linha_afetada, shape_id)
+            seq_p = next((p.stop_sequence for p in pontos if p.stop_id == stop_id), None)
+            if seq_p is None:
+                continue
+            a_frente.append([(p.stop_id, p.stop_name) for p in pontos if p.stop_sequence > seq_p][:MAX_PROXIMOS])
+
+        melhores: dict[str, dict[str, Any]] = {}
+        # leitura apenas: as passagens que a Sentinela já conhece, por (linha, traçado) que parou em P
+        candidatos = [
+            (servico, shape_id)
+            for (servico, shape_id, st), lista in list(self.sentinela._ponto.items())
+            if st == stop_id and servico != linha_afetada and lista
+        ]
+        for servico, shape_id in candidatos:
+            pontos_b = {p.stop_id: p.stop_sequence for p in self.sentinela.pontos_do_tracado(servico, shape_id)}
+            seq_b = pontos_b.get(stop_id)
+            if seq_b is None:
+                continue
+            comuns: list[str] = []
+            for seguintes in a_frente:
+                achados = [nome for st, nome in seguintes if pontos_b.get(st, 0) > seq_b]
+                if len(achados) > len(comuns):
+                    comuns = achados
+            if len(comuns) < MIN_PONTOS_EM_COMUM:
+                continue
+            ultima = self.sentinela._ponto[(servico, shape_id, stop_id)][-1]
+            normal = self.normal.intervalo(servico, shape_id, stop_id)
+            item: dict[str, Any] = {
+                "linha": servico,
+                "sentido": ultima.destino,
+                "pontos_em_comum_a_frente": len(comuns),
+                "proximos_pontos_em_comum": comuns[:5],
+                "ultima_passagem_ha_min": _ha(agora, ultima.instante),
+                "intervalo_normal_min": round(normal.minutos, 1) if normal else None,
+            }
+            if normal is None:
+                item |= {"chega_em_min": None, "estimativa": "sem_base", "base": "sem intervalo normal conhecido"}
+            else:
+                previsto = ultima.instante + timedelta(minutes=normal.minutos)
+                if previsto > agora:
+                    item["chega_em_min"] = round((previsto - agora).total_seconds() / 60, 1)
+                    item["estimativa"] = "normal"
+                    item["base"] = (
+                        f"última passagem às {_t(ultima.instante)} + intervalo normal de {item['intervalo_normal_min']} min"
+                    )
+                else:
+                    item["chega_em_min"] = round(normal.minutos / 2, 1)
+                    item["estimativa"] = "fraca"
+                    item["base"] = (
+                        f"já passou do horário esperado ({_t(previsto)}); usado metade do intervalo normal "
+                        f"de {item['intervalo_normal_min']} min"
+                    )
+            atual = melhores.get(servico)
+            if atual is None or item["pontos_em_comum_a_frente"] > atual["pontos_em_comum_a_frente"]:
+                melhores[servico] = item
+
+        ordenadas = sorted(
+            melhores.values(),
+            key=lambda x: (
+                -x["pontos_em_comum_a_frente"],
+                x["chega_em_min"] is None,
+                x["chega_em_min"] or 0.0,
+            ),
+        )
+        return {
+            "stop_id": stop_id,
+            "linha_afetada": linha_afetada,
+            "agora": _t(agora),
+            "alternativas": ordenadas[: max(0, max_resultados)],
+            "nota": "Só linhas vistas com traçado neste ponto; não considera tarifa nem integração.",
+        }
+
+    def sugerir_retencao(self, linha: str, sentido: str = "") -> dict[str, Any]:
+        """Estrategista: quanto segurar o ônibus de trás de um comboio, e onde. Resolve o traçado pelo sentido."""
+        from dataclasses import asdict
+
+        from .estrategista import sugerir_retencao
+
+        agora = self.agora()
+        for shape_id in self.sentinela.tracados_da_linha(linha):
+            pontos = self.sentinela.pontos_do_tracado(linha, shape_id)
+            if sentido and pontos and sentido.lower() not in pontos[0].destino.lower():
+                continue
+            s = sugerir_retencao(self.sentinela, self.normal, linha, shape_id, agora)
+            if s is not None:
+                d = asdict(s)
+                d["intervalo_antes_min"] = list(s.intervalo_antes_min)
+                d["intervalo_depois_min"] = list(s.intervalo_depois_min)
+                return {"linha": linha, "sentido": pontos[0].destino if pontos else sentido, "sugestao": d}
+        return {
+            "linha": linha,
+            "sugestao": None,
+            "motivo": "Sem comboio com folga para equalizar, ou faltam passagens.",
+        }
+
     # ------------------------------------------------------------------ para o laço do agente
 
     def lista(self) -> list[Ferramenta]:
@@ -259,5 +362,22 @@ class Ferramentas:
                 "Intervalo normal no ponto e tempo normal até o ponto seguinte, aprendidos em sábados anteriores.",
                 _obj({"linha": linha, "stop_id": TEXTO}, ["linha", "stop_id"]),
                 self.normal_do_trecho,
+            ),
+            Ferramenta(
+                "alternativas",
+                "Outras linhas que param neste ponto e seguem pelo mesmo trajeto, com estimativa de chegada. "
+                "Use para sugerir alternativa ao passageiro num buraco.",
+                _obj({"stop_id": TEXTO, "linha_afetada": linha}, ["stop_id", "linha_afetada"]),
+                self.alternativas,
+            ),
+            Ferramenta(
+                "sugerir_retencao",
+                "Calcula quantos minutos segurar o ônibus de trás de um comboio, e em que ponto, para equalizar os "
+                "intervalos. Use em comboio ou buraco causado por comboio, para sugerir ação ao operador.",
+                _obj(
+                    {"linha": linha, "sentido": {"type": "string", "description": "destino; vazio = qualquer"}},
+                    ["linha"],
+                ),
+                self.sugerir_retencao,
             ),
         ]
