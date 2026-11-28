@@ -18,7 +18,7 @@ Situação conferida às 14h30:
   - [x] Atualizar a `description` de `CasoResumo.chave` em `modelos.py` (só texto): hoje diz `tipo:linha:sentido:stop_id`; o certo é `tipo:linha:destino:alvo`, em que alvo é o traçado (buraco), o par de veículos (comboio) ou o veículo (atraso)
   - [ ] README: citar o **id do caso**, não a chave
 - [x] **8 · Contestação:** ✅ aprovado **aceitar como está**. O Crítico não pede mais prova (0 `pede_mais_prova` em ~12 casos); a volta de contestação fica no código. Não mexer no prompt.
-- [ ] **1 · Merge `main` → `Tiago`** ✅ commitado e no GitHub (`950ca14`) · **falta o PR `Tiago → main`**
+- [x] **1 · Merge `main` → `Tiago`** ✅ commitado (`950ca14`) · ✅ **tudo na `main`** (`f4207ce`, conferido às 15h: `main` = `integra-agentes`, e o merge do Tiago `52ef2b7` está nela)
   - [x] `modelos.py`, mantendo **os dois lados** (só `Metricas` conflitou; o resto juntou sozinho):
     - Luiz: `Decisao.nivel`/`motivo`; `DecisaoEntrada.nivel`/`motivo` e **sem** `operador` (vem do login); `CasoResumo.progresso`; `Ponto.lat`/`lon`; `Metricas.aguardando_operador`/`casos_hoje_por_tipo`/`tempo_medio_etapa_ms`.
     - Tiago: `Recibo` e `CasoDetalhe.recibos`; os campos de `Metricas` antes × depois do Aprendiz (`concordancia_antes_aprendiz`, `concordancia_depois_aprendiz`, `decisoes_*_aprendiz`, `aceitas_sem_ajuste`, `regras_ativas`).
@@ -28,7 +28,7 @@ Situação conferida às 14h30:
   - [x] Commit do merge e push da `Tiago`
   - [x] Orquestrador commitado e no GitHub (`d2ffd22`)
   - [x] Agente do passageiro commitado (`64db15f`)
-  - [ ] **Merge `integra-agentes` (Luiz) → `Tiago`** · resolvido localmente, **falta o commit do merge (Tiago)**
+  - [x] **Merge `integra-agentes` (Luiz) → `Tiago`** ✅ commitado (`52ef2b7`); depois `Tiago` → `integra-agentes` (`f09b231`, `c2eea9f`) → `main`
     - [x] 3 commits novos do Luiz (14h26–14h46): casos ao vivo sem mocks (`nucleo/passagens_ao_vivo.py`), Central com o estado da detecção, rótulos honestos, `Canal` seguro entre threads, `MOCK=false` por padrão (testes seguem com `MOCK=true`)
     - [x] Conflitos: `modelos.py` e `requirements.txt` (triviais), `main.py` e **dois `orquestrador.py`**
     - [x] Orquestrador juntado: fica o fluxo do Tiago (3 votos do Crítico, contestação, Aprendiz, recibos, tetos por ciclo/hora/paralelo) com o do Luiz por dentro: fonte ao vivo `FonteAoVivo`, aquecimento de 15 min, espera do GTFS, fonte "sentinela" em `/fontes` com o estado, ids `AV-`, sem chave → alta vai ao operador com o motivo, aviso automático via `publicar_automatico`. Leitura da frota numa thread (não trava a API)
@@ -36,7 +36,8 @@ Situação conferida às 14h30:
     - [x] Dados: um só lugar, `backend/dados_historicos/` (o do Luiz, já no Dockerfile); `app/dados_replay/` removido (arquivos idênticos)
     - [x] **109 testes passando** (+3: aquecimento, sem chave, montar ao vivo), ruff ok
     - [x] Teste ao vivo de verdade (GPS real, sem chave, 7 min): GTFS carrega em ~2 min; depois ~1.600 ônibus (1.640 com traçado) e **7.419 passagens** em 6 min, aquecimento contando ("começa a detectar em 9 min"). Não esperei os 15 min para ver os primeiros casos `AV-`: conferir no deploy
-  - [ ] **Tiago:** commit do merge, push e PR `Tiago → main`, com aprovação do Luiz. **Sem isso, nada dos agentes está na `main` nem no deploy**
+  - [x] Agentes na `main` ✅
+  - [ ] `git stash pop` para voltar a linha do `.gitignore` que ignora `mensagem_chave_casos.md` (ficou guardada no stash durante o merge)
 
 ### 🟡 Adiantar agora, fechar depois do merge
 - [x] **2 + 3 · Orquestrador** (`backend/app/agentes/orquestrador.py`), ligado no `main.py` quando `MOCK=false`. 10 testes (`tests/test_orquestrador.py`); **97 no total**
