@@ -1,0 +1,759 @@
+<title>Onda · Identidade Visual</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: prancha de marca em faixas horizontais, como o calçadão — faixas de pedra (seções) separadas por ondas. */
+:root{
+  /* Dia — pedra portuguesa: calcário + basalto, azul da placa de rua, âmbar do letreiro */
+  --paper:#EEEEE9; --paper-2:#E3E3DD; --ink:#151617; --ink-2:#565A5F; --line:#CACAC3;
+  --azul:#0B4EA2; --on-azul:#FFFFFF; --placa:#0B4EA2;
+  --ambar:#FFAE1A; --led-bg:#0B0B0A; --led-dim:#3A2A08;
+  /* Prioridade (ISA-101: cor só para o anormal; o tipo do evento vai escrito) */
+  --alta:#CF2438; --media:#C25A0A; --baixa:#0E7490; --ok:#14834F;
+  /* Mockups com mundo fixo: CCO é sempre noite, celular do passageiro é sempre dia */
+  --cco-bg:#0E1013; --cco-panel:#161A1F; --cco-line:#272C33; --cco-fg:#E8E8E3; --cco-dim:#8A9098; --cco-azul:#5B9BFF;
+  --cco-alta:#FF5466; --cco-media:#FF8A3D; --cco-baixa:#5CC8DC; --cco-ok:#3CCB86;
+  --phone-frame:#1B1C1E; --phone-bg:#F5F5F1; --phone-ink:#151617; --phone-dim:#62666B;
+
+  --f-display:"Archivo","Arial Narrow",system-ui,sans-serif;
+  --f-body:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"Atkinson Hyperlegible Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+
+  --s-1:.25rem; --s-2:.5rem; --s-3:.75rem; --s-4:1rem; --s-5:1.5rem; --s-6:2rem; --s-7:3rem; --s-8:5rem;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#111316; --paper-2:#1A1D21; --ink:#ECEBE6; --ink-2:#A2A6AC; --line:#2D3137;
+    --azul:#5B9BFF; --on-azul:#06142A;
+    --alta:#FF5466; --media:#FF8A3D; --baixa:#5CC8DC; --ok:#3CCB86;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#111316; --paper-2:#1A1D21; --ink:#ECEBE6; --ink-2:#A2A6AC; --line:#2D3137;
+  --azul:#5B9BFF; --on-azul:#06142A;
+  --alta:#FF5466; --media:#FF8A3D; --baixa:#5CC8DC; --ok:#3CCB86;
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:1rem;line-height:1.55;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+section{padding-block:var(--s-8) var(--s-7)}
+h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance}
+h2{font-size:clamp(1.9rem,4.2vw,3rem);font-stretch:118%;font-weight:800;letter-spacing:-.02em;line-height:1}
+h3{font-size:1.15rem;font-stretch:110%;font-weight:700;letter-spacing:-.005em}
+p{margin:0;max-width:62ch}
+.eyebrow{font-family:var(--f-mono);font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2)}
+.lede{font-size:1.15rem;color:var(--ink-2);max-width:56ch}
+.sec-head{display:grid;gap:var(--s-4);margin-bottom:var(--s-7)}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+:focus-visible{outline:3px solid var(--azul);outline-offset:3px}
+
+/* ---------- HERO ---------- */
+.hero{padding-block:var(--s-7) 0;overflow:hidden}
+.hero-top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--s-5)}
+.wordmark{display:flex;align-items:center;gap:clamp(.75rem,2vw,1.5rem)}
+.wordmark svg{width:clamp(64px,11vw,132px);height:auto;flex:none}
+.wordmark .name{font-family:var(--f-display);font-weight:850;font-stretch:125%;font-size:clamp(4.2rem,15vw,11rem);line-height:.82;letter-spacing:-.045em}
+.hero-meta{display:grid;gap:var(--s-2);text-align:right;justify-items:end}
+.hero-meta .mono{font-size:.8rem;color:var(--ink-2)}
+.tagline{margin-top:var(--s-6);font-family:var(--f-display);font-stretch:100%;font-weight:500;font-size:clamp(1.35rem,3vw,2.1rem);line-height:1.15;letter-spacing:-.01em;max-width:30ch}
+.tagline b{font-weight:800}
+.wave-stage{position:relative;margin-top:var(--s-6)}
+.wave-stage svg{display:block;width:100%;height:auto}
+.readout{position:absolute;top:0;right:0;display:flex;gap:var(--s-2);align-items:center;font-family:var(--f-mono);font-size:.8rem;color:var(--ink-2)}
+.chip{display:inline-flex;align-items:center;gap:.4em;font-family:var(--f-mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;padding:.28em .6em;border-radius:3px;border:1.5px solid currentColor;line-height:1.2;white-space:nowrap}
+.chip::before{content:"";width:.55em;height:.55em;border-radius:50%;background:currentColor}
+.chip.alta{color:var(--alta)} .chip.media{color:var(--media)} .chip.baixa{color:var(--baixa)} .chip.normal{color:var(--ink-2)} .chip.ok{color:var(--ok)}
+.chip.normal::before{background:transparent;border:1.5px solid currentColor;box-sizing:border-box}
+.chip.media::before{border-radius:1px;transform:rotate(45deg)}
+.chip.alta::before{border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.calcadao{display:block;width:100%;height:72px;color:var(--ink)}
+.calcadao.thin{height:36px}
+
+/* ---------- RAÍZES ---------- */
+.roots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-5)}
+.root{display:grid;grid-template-rows:auto auto 1fr;gap:var(--s-3);min-width:0}
+.root .obj{height:150px;border-radius:4px;overflow:hidden;display:grid;place-items:center}
+.obj.pedra{background:var(--paper-2);color:var(--ink)}
+.obj.pedra svg{width:100%;height:100%}
+.obj.led{background:var(--led-bg)}
+.obj.placa-obj{background:var(--paper-2)}
+.root p{color:var(--ink-2);font-size:.95rem}
+
+/* ---------- LED ---------- */
+.led-row{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s-4);background:var(--led-bg);color:var(--ambar);font-family:var(--f-mono);font-weight:600;padding:.6em .85em;border-radius:4px;letter-spacing:.02em;text-transform:uppercase;font-variant-numeric:tabular-nums}
+.led-row .num{font-size:1.6em}
+.led-row .dest{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1.05em}
+.led-row .eta{font-size:1.25em;white-space:nowrap}
+
+/* ---------- PLACA ---------- */
+.placa{background:var(--placa);color:#fff;border-radius:6px;padding:6px;display:inline-block;min-width:0;max-width:100%}
+.placa-in{border:2px solid #fff;border-radius:3px;padding:.45em .8em .4em;display:grid;gap:.1em}
+.placa .tipo{font-family:var(--f-display);font-stretch:90%;font-weight:600;font-size:.72em;letter-spacing:.08em;text-transform:uppercase;opacity:.9}
+.placa .nome{font-family:var(--f-display);font-stretch:80%;font-weight:800;font-size:1.45em;line-height:1;letter-spacing:.01em;text-transform:uppercase}
+.placa .bairro{font-family:var(--f-mono);font-size:.68em;opacity:.85}
+
+/* ---------- LOGO ---------- */
+.logo-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:var(--s-4)}
+.tile{border-radius:4px;padding:var(--s-5);display:grid;align-content:space-between;gap:var(--s-5);min-height:220px;min-width:0}
+.tile .cap{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase}
+.tile.pos{background:var(--paper-2);color:var(--ink)}
+.tile.neg{background:#151617;color:#EEEEE9}
+.tile.az{background:#0B4EA2;color:#fff}
+.lockup{display:flex;align-items:center;gap:.6rem}
+.lockup svg{width:56px;height:56px;flex:none}
+.lockup span{font-family:var(--f-display);font-weight:850;font-stretch:125%;font-size:2.6rem;letter-spacing:-.045em;line-height:1}
+.app-icons{display:flex;gap:var(--s-4);align-items:flex-end;flex-wrap:wrap}
+.app-icon{width:84px;height:84px;border-radius:20px;background:#0B4EA2;display:grid;place-items:center}
+.app-icon.sm{width:48px;height:48px;border-radius:12px}
+.app-icon.dk{background:#151617}
+.app-icon svg{width:64%;height:64%}
+.logo-note{margin-top:var(--s-5);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-5)}
+.logo-note div{display:grid;gap:var(--s-2);border-top:2px solid var(--ink);padding-top:var(--s-3)}
+.logo-note p{font-size:.92rem;color:var(--ink-2)}
+
+/* ---------- CORES ---------- */
+.colors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s-4)}
+.sw{display:grid;gap:var(--s-2);min-width:0}
+.sw .chip-c{height:120px;border-radius:4px;border:1px solid var(--line)}
+.sw .n{font-family:var(--f-display);font-weight:700;font-stretch:110%}
+.sw .h{font-family:var(--f-mono);font-size:.78rem;color:var(--ink-2)}
+.sw .r{font-size:.88rem;color:var(--ink-2)}
+.semantic{margin-top:var(--s-6);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--s-3)}
+.sem{display:grid;gap:var(--s-2);padding:var(--s-3);border:1px solid var(--line);border-radius:4px;min-width:0}
+.sem .bar{height:6px;border-radius:2px}
+.sem small{color:var(--ink-2);font-size:.82rem;line-height:1.35}
+.ratio{margin-top:var(--s-5);display:flex;height:22px;border-radius:3px;overflow:hidden;border:1px solid var(--line)}
+.ratio span{display:block;height:100%}
+
+/* ---------- TIPO ---------- */
+.type-grid{display:grid;gap:0}
+.spec{display:grid;grid-template-columns:220px minmax(0,1fr);gap:var(--s-5);padding-block:var(--s-5);border-top:1px solid var(--line);align-items:baseline}
+.spec .meta{display:grid;gap:var(--s-1)}
+.spec .meta .n{font-family:var(--f-display);font-weight:700;font-stretch:110%}
+.spec .meta small{color:var(--ink-2);font-size:.85rem}
+.spec .sample{min-width:0;overflow-wrap:anywhere}
+.s-display{font-family:var(--f-display);font-weight:850;font-stretch:125%;font-size:clamp(2.2rem,6vw,4.2rem);line-height:.95;letter-spacing:-.035em}
+.s-cond{font-family:var(--f-display);font-weight:800;font-stretch:72%;font-size:clamp(1.8rem,4vw,2.8rem);line-height:1;text-transform:uppercase;letter-spacing:.01em}
+.s-body{font-family:var(--f-body);font-size:1.15rem;max-width:52ch}
+.s-mono{font-family:var(--f-mono);font-size:.95rem;color:var(--ink-2)}
+.s-led{font-size:1.1rem;max-width:520px}
+
+/* ---------- ELEMENTOS ---------- */
+.el-grid{display:grid;gap:var(--s-6)}
+.el{display:grid;gap:var(--s-3)}
+.el p{color:var(--ink-2);font-size:.95rem}
+.scroll-x{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.regua svg{display:block;min-width:720px;width:100%;height:auto}
+.chips-row{display:flex;flex-wrap:wrap;gap:var(--s-2)}
+
+/* ---------- APLICAÇÕES ---------- */
+.apps{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:var(--s-5);align-items:start}
+.cco{background:var(--cco-bg);color:var(--cco-fg);border-radius:8px;overflow:hidden;border:1px solid var(--cco-line);min-width:0}
+.cco-bar{display:flex;justify-content:space-between;align-items:center;gap:var(--s-3);padding:.7rem 1rem;border-bottom:1px solid var(--cco-line);flex-wrap:wrap}
+.cco-bar .brand{display:flex;align-items:center;gap:.5rem;font-family:var(--f-display);font-weight:850;font-stretch:125%;letter-spacing:-.03em;font-size:1.1rem}
+.cco-bar .brand svg{width:22px;height:22px}
+.clock{font-family:var(--f-mono);font-weight:600;color:var(--ambar);font-size:1rem;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+.clean{display:grid;border-top:2px solid var(--ink)}
+.clean .row{display:grid;grid-template-columns:170px minmax(0,1fr) minmax(0,1fr);gap:var(--s-5);padding-block:var(--s-4);border-bottom:1px solid var(--line);align-items:baseline}
+.clean .row.head{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);padding-block:var(--s-3)}
+.clean .row b{font-family:var(--f-display);font-stretch:110%;font-weight:700}
+.clean .row span{font-size:.94rem;color:var(--ink-2)}
+.clean .row span.prod{color:var(--ink)}
+.type-scale{margin-top:var(--s-6);display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--s-5) var(--s-6)}
+.type-scale div{display:grid;gap:.2rem}
+.type-scale small{font-family:var(--f-mono);font-size:.7rem;color:var(--ink-2)}
+.clock small{font-family:var(--f-mono);font-weight:400;color:var(--cco-dim);font-size:.68rem;letter-spacing:.08em;text-shadow:none;margin-right:.5em;text-transform:uppercase}
+.cco-body{display:grid;grid-template-columns:230px minmax(0,1fr)}
+.inbox{border-right:1px solid var(--cco-line);display:grid;align-content:start}
+.inbox .item{padding:.75rem 1rem;border-bottom:1px solid var(--cco-line);display:grid;gap:.3rem;border-left:3px solid transparent}
+.inbox .item.sel{background:var(--cco-panel);border-left-color:var(--cco-azul)}
+.inbox .item .t{font-weight:700;font-size:.9rem}
+.inbox .item .d{font-family:var(--f-mono);font-size:.72rem;color:var(--cco-dim)}
+.cco .chip.alta{color:var(--cco-alta)} .cco .chip.media{color:var(--cco-media)} .cco .chip.baixa{color:var(--cco-baixa)} .cco .chip.normal{color:var(--cco-dim)}
+.load{font-family:var(--f-mono);font-size:.7rem;color:var(--cco-dim);display:flex;gap:.5rem;align-items:center}
+.load b{color:var(--cco-fg);font-weight:600}
+.load .meter{width:64px;height:6px;border-radius:3px;background:var(--cco-line);overflow:hidden}
+.load .meter i{display:block;height:100%;width:50%;background:var(--cco-fg)}
+.why{font-size:.82rem;color:var(--cco-dim);border-left:2px solid var(--cco-azul);padding-left:.6rem}
+.why b{color:var(--cco-fg)}
+.detail{padding:1rem 1.1rem;display:grid;gap:.9rem;min-width:0}
+.detail h4{margin:0;font-family:var(--f-display);font-stretch:110%;font-weight:800;font-size:1.25rem;letter-spacing:-.01em}
+.detail .sub{font-family:var(--f-mono);font-size:.75rem;color:var(--cco-dim)}
+.trace{font-family:var(--f-mono);font-size:.74rem;line-height:1.7;background:var(--cco-panel);border:1px solid var(--cco-line);border-radius:4px;padding:.6rem .75rem;overflow-x:auto;white-space:pre;color:var(--cco-dim)}
+.trace b{color:var(--cco-fg);font-weight:600}
+.trace .ag{color:var(--cco-azul)}
+.trace .ok{color:var(--cco-ok)}
+.verdict{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.75rem;align-items:center;padding:.7rem .8rem;border:1px solid var(--cco-line);border-radius:4px}
+.conf{font-family:var(--f-mono);font-weight:600;font-size:1.6rem;color:var(--cco-fg);line-height:1;font-variant-numeric:tabular-nums}
+.conf small{display:block;font-size:.6rem;font-weight:400;color:var(--cco-dim);letter-spacing:.08em;text-transform:uppercase;margin-top:.2rem}
+.dotplot{display:block;width:100%;height:auto}
+.dp-cap{font-family:var(--f-mono);font-size:.72rem;color:var(--phone-dim);margin-top:-.4rem;padding-inline:.2rem;line-height:1.4}
+.dp-cap b{color:var(--phone-ink)}
+.principles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-5)}
+.pr{display:grid;gap:var(--s-2);align-content:start;border-top:2px solid var(--ink);padding-top:var(--s-3);min-width:0}
+.pr p{font-size:.93rem;color:var(--ink-2)}
+.pr .apply{font-size:.9rem;color:var(--ink)}
+.pr .apply::before{content:"Na onda: ";font-family:var(--f-mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--azul)}
+.pr a{font-family:var(--f-mono);font-size:.74rem;color:var(--azul);text-underline-offset:2px;overflow-wrap:anywhere}
+.callout{margin-top:var(--s-6);display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s-5);align-items:center;padding:var(--s-5);border:2px solid var(--ink);border-radius:4px}
+.callout .big{font-family:var(--f-display);font-weight:850;font-stretch:125%;font-size:clamp(2.4rem,6vw,4rem);letter-spacing:-.04em;line-height:.9}
+.callout p{color:var(--ink-2)}
+.callout p b{color:var(--ink)}
+.verdict p{font-size:.85rem;color:var(--cco-dim)}
+.verdict p b{color:var(--cco-fg)}
+.msg{background:var(--cco-panel);border:1px dashed #3A414A;border-radius:4px;padding:.7rem .8rem;font-size:.92rem}
+.msg .lbl{font-family:var(--f-mono);font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--cco-dim);display:block;margin-bottom:.25rem}
+.actions{display:flex;gap:.5rem;flex-wrap:wrap}
+.btn{font-family:var(--f-body);font-weight:700;font-size:.88rem;padding:.55rem .95rem;border-radius:4px;border:1.5px solid var(--cco-line);background:transparent;color:var(--cco-fg);cursor:pointer}
+.btn.pri{background:var(--cco-azul);border-color:var(--cco-azul);color:#06142A}
+.btn:hover{filter:brightness(1.12)}
+
+.phone{justify-self:center;width:100%;max-width:330px;background:var(--phone-frame);border-radius:38px;padding:10px}
+.screen{background:var(--phone-bg);color:var(--phone-ink);border-radius:30px;overflow:hidden;display:grid;gap:.85rem;padding:1rem .9rem 1.1rem}
+.sbar{display:flex;justify-content:space-between;font-family:var(--f-mono);font-size:.7rem;color:var(--phone-dim);padding-inline:.4rem}
+.screen .placa{font-size:15px;width:100%}
+.screen .led-row{font-size:14px}
+.screen .rng{font-family:var(--f-mono);font-size:.72rem;color:var(--phone-dim);margin-top:-.45rem;padding-inline:.2rem}
+.alert-card{border:2px solid #151617;border-radius:6px;padding:.7rem .75rem;display:grid;gap:.35rem;background:#fff}
+.alert-card .k{font-family:var(--f-mono);font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:#CF2438;font-weight:600}
+.alert-card p{font-size:.9rem;line-height:1.4}
+.alert-card .src{font-family:var(--f-mono);font-size:.64rem;color:var(--phone-dim)}
+.pbtn{display:block;width:100%;text-align:center;font-family:var(--f-body);font-weight:700;font-size:.95rem;padding:.8rem;border-radius:6px;background:#0B4EA2;color:#fff;border:0;cursor:pointer}
+.foot-note{font-family:var(--f-mono);font-size:.62rem;color:var(--phone-dim);text-align:center}
+
+/* ---------- VOZ ---------- */
+.voice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-5)}
+.vcol{display:grid;gap:var(--s-3);align-content:start}
+.vcol h3{display:flex;gap:.5rem;align-items:center}
+.vcol h3 .mk{font-family:var(--f-mono);font-size:.7rem;padding:.15em .5em;border-radius:3px;letter-spacing:.06em}
+.mk.sim{background:var(--ok);color:var(--paper)} .mk.nao{background:var(--alta);color:var(--paper)}
+.q{border-left:3px solid var(--line);padding:.35rem 0 .35rem .9rem;font-size:1rem}
+.q small{display:block;font-family:var(--f-mono);font-size:.72rem;color:var(--ink-2);margin-top:.2rem}
+.vcol.sim .q{border-left-color:var(--ok)}
+.vcol.nao .q{border-left-color:var(--alta);color:var(--ink-2)}
+.never{margin-top:var(--s-6);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-3)}
+.never div{padding:var(--s-3) var(--s-4);border:1px solid var(--line);border-radius:4px;font-size:.92rem;color:var(--ink-2)}
+.never b{color:var(--ink);display:block;font-family:var(--f-display);font-stretch:110%}
+
+/* ---------- TOKENS ---------- */
+.code-wrap{position:relative}
+pre.code{margin:0;background:var(--cco-bg);color:var(--cco-fg);border-radius:6px;padding:1.1rem 1.2rem;font-family:var(--f-mono);font-size:.8rem;line-height:1.6;overflow-x:auto}
+pre.code .c{color:var(--cco-dim)}
+.copy{position:absolute;top:.6rem;right:.6rem;font-family:var(--f-mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;background:var(--ambar);color:#151617;border:0;border-radius:3px;padding:.4rem .7rem;cursor:pointer;font-weight:600}
+
+footer{padding-block:var(--s-6) var(--s-7)}
+footer .wrap{display:flex;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap;font-family:var(--f-mono);font-size:.75rem;color:var(--ink-2)}
+
+/* ---------- RESPONSIVO ---------- */
+@media (max-width:900px){
+  .roots,.logo-note,.never,.principles{grid-template-columns:1fr}
+  .callout{grid-template-columns:1fr}
+  .logo-grid{grid-template-columns:1fr}
+  .colors{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .semantic{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .apps{grid-template-columns:1fr}
+  .voice{grid-template-columns:1fr}
+  .spec{grid-template-columns:1fr;gap:var(--s-2)}
+  .clean .row{grid-template-columns:1fr;gap:var(--s-1)}
+  .clean .row.head{display:none}
+  .hero-meta{text-align:left;justify-items:start}
+}
+@media (max-width:640px){
+  .cco-body{grid-template-columns:1fr}
+  .inbox{border-right:0;border-bottom:1px solid var(--cco-line)}
+  .inbox .item:not(.sel){display:none}
+  .readout{position:static;margin-bottom:var(--s-2);flex-wrap:wrap}
+  section{padding-block:var(--s-7) var(--s-6)}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<!-- Símbolo reutilizável -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="mark" viewBox="0 0 64 64">
+      <path d="M6 38 C16 18 26 18 32 32 S48 46 58 26" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/>
+      <circle cx="20.5" cy="22.3" r="5.2" fill="currentColor"/>
+      <circle cx="32" cy="32" r="5.2" fill="currentColor"/>
+      <circle cx="43.5" cy="41.8" r="5.2" fill="currentColor"/>
+      <circle cx="58" cy="26" r="6.4" fill="#FFAE1A"/>
+    </symbol>
+    <pattern id="pedra" width="100" height="60" patternUnits="userSpaceOnUse">
+      <path d="M0 15 C16 0 34 0 50 15 S84 30 100 15 L100 45 C84 30 66 30 50 45 S16 60 0 45 Z" fill="currentColor"/>
+    </pattern>
+    <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="3" height="8" fill="currentColor"/>
+    </pattern>
+  </defs>
+</svg>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-top">
+      <div class="wordmark" aria-label="Onda">
+        <svg viewBox="0 0 64 64" style="color:var(--ink)"><use href="#mark"/></svg>
+        <span class="name">onda</span>
+      </div>
+      <div class="hero-meta">
+        <span class="eyebrow">Identidade visual · v0.1</span>
+        <span class="mono">Monitor da mobilidade do Rio</span>
+        <span class="mono">Builders Day · 28.11.2026</span>
+      </div>
+    </div>
+    <p class="tagline">A cidade sabe onde cada ônibus está. <b>Agora o ponto também sabe.</b></p>
+
+    <div class="wave-stage" aria-label="Animação: ônibus de uma linha saindo de um comboio para intervalos regulares">
+      <div class="readout"><span id="state" class="chip media">comboio</span><span>regularidade <b id="reg">—</b></span></div>
+      <svg id="wave" viewBox="0 0 1200 210" role="img" aria-hidden="true">
+        <path id="wavePath" d="M0 110 C150 30 300 30 400 110 S650 190 800 110 S1050 30 1200 110" fill="none" stroke="var(--azul)" stroke-width="5" stroke-linecap="round"/>
+        <g id="buses"></g>
+      </svg>
+    </div>
+  </div>
+  <svg class="calcadao" preserveAspectRatio="none" viewBox="0 0 1200 72" aria-hidden="true"><rect width="1200" height="72" fill="url(#pedra)"/></svg>
+</header>
+
+<main>
+  <!-- RAÍZES -->
+  <section>
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">De onde vem</span>
+        <h2>Três objetos da rua carioca</h2>
+        <p class="lede">A identidade não parte de um template de startup. Ela parte do que o passageiro já vê todo dia entre a calçada e o ponto de ônibus.</p>
+      </div>
+      <div class="roots">
+        <div class="root">
+          <div class="obj pedra"><svg viewBox="0 0 300 150" preserveAspectRatio="xMidYMid slice"><rect width="300" height="150" fill="url(#pedra)"/></svg></div>
+          <h3>O calçadão</h3>
+          <p>A onda de pedra portuguesa preta e branca. Dá o ritmo da marca e vira metáfora do produto: ônibus em intervalo regular formam uma onda limpa. Buraco e comboio quebram o desenho.</p>
+        </div>
+        <div class="root">
+          <div class="obj led" style="padding:0 1rem"><div class="led-row" style="width:100%;font-size:15px"><span class="num">483</span><span class="dest">Gal. Osório</span><span class="eta">7 min</span></div></div>
+          <h3>O letreiro</h3>
+          <p>O âmbar de LED do letreiro do ônibus. É a cor da informação ao vivo, e só aparece onde há dado em tempo real: previsão, relógio simulado e confiança.</p>
+        </div>
+        <div class="root">
+          <div class="obj placa-obj"><div class="placa" style="font-size:16px"><div class="placa-in"><span class="tipo">Ponto</span><span class="nome">Largo da Penha</span><span class="bairro">Penha · sentido Gal. Osório</span></div></div></div>
+          <h3>A placa de rua</h3>
+          <p>O azul das placas de logradouro do Rio, com o filete branco. É a cor da orientação e da ação: o nome do ponto, o botão principal e o que o operador decide.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <svg class="calcadao thin" preserveAspectRatio="none" viewBox="0 0 1200 36" aria-hidden="true"><rect width="1200" height="36" fill="url(#pedra)"/></svg>
+
+  <!-- LOGO -->
+  <section>
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">Marca</span>
+        <h2>Uma linha, quatro ônibus</h2>
+        <p class="lede">O símbolo é uma linha de ônibus desenhada como onda. Os três pontos pretos estão em intervalo igual. O ponto âmbar é o seu ônibus chegando.</p>
+      </div>
+      <div class="logo-grid">
+        <div class="tile pos"><span class="cap">Assinatura principal</span><div class="lockup" style="color:var(--ink)"><svg viewBox="0 0 64 64"><use href="#mark"/></svg><span>onda</span></div></div>
+        <div class="tile neg"><span class="cap">Negativa · CCO</span><div class="lockup" style="color:#EEEEE9"><svg viewBox="0 0 64 64"><use href="#mark"/></svg><span>onda</span></div></div>
+        <div class="tile az"><span class="cap">Ícone do app</span>
+          <div class="app-icons">
+            <div class="app-icon" style="color:#fff;box-shadow:inset 0 0 0 2px #fff"><svg viewBox="0 0 64 64"><use href="#mark"/></svg></div>
+            <div class="app-icon sm dk" style="color:#EEEEE9"><svg viewBox="0 0 64 64"><use href="#mark"/></svg></div>
+          </div>
+        </div>
+      </div>
+      <div class="logo-note">
+        <div><h3>Sempre minúsculo</h3><p>“onda” é escrito em caixa baixa, na Archivo expandida. O nome fala como o carioca fala: curto e sem cerimônia.</p></div>
+        <div><h3>Um âmbar só</h3><p>No símbolo, o âmbar aparece em um único ponto. Se tudo brilha, nada é o seu ônibus.</p></div>
+        <div><h3>Respiro mínimo</h3><p>Deixe ao redor da marca um espaço igual ao diâmetro do ponto âmbar. Tamanho mínimo: 20 px de símbolo.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CORES -->
+  <section style="background:var(--paper-2)">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">Cor</span>
+        <h2>Pedra, placa e letreiro</h2>
+        <p class="lede">Base em preto e branco de calçada. O azul guia e age. O âmbar só aparece onde existe dado ao vivo.</p>
+      </div>
+      <div class="colors">
+        <div class="sw"><div class="chip-c" style="background:#EEEEE9"></div><span class="n">Calcário</span><span class="h">#EEEEE9</span><span class="r">Fundo do dia, telas do passageiro</span></div>
+        <div class="sw"><div class="chip-c" style="background:#151617"></div><span class="n">Basalto</span><span class="h">#151617</span><span class="r">Texto, marca, fundo do CCO</span></div>
+        <div class="sw"><div class="chip-c" style="background:#0B4EA2"></div><span class="n">Azul placa</span><span class="h">#0B4EA2 · noite #5B9BFF</span><span class="r">Orientação, ação principal, nomes de ponto</span></div>
+        <div class="sw"><div class="chip-c" style="background:#FFAE1A"></div><span class="n">Âmbar letreiro</span><span class="h">#FFAE1A</span><span class="r">Só dado ao vivo: ETA, relógio, confiança</span></div>
+      </div>
+      <div class="ratio" aria-label="Proporção de uso das cores">
+        <span style="flex:52;background:#EEEEE9"></span><span style="flex:30;background:#151617"></span><span style="flex:13;background:#0B4EA2"></span><span style="flex:5;background:#FFAE1A"></span>
+      </div>
+      <p class="mono" style="margin-top:.5rem;font-size:.75rem;color:var(--ink-2)">Proporção de uso: 52 calcário · 30 basalto · 13 azul · 5 âmbar</p>
+
+      <h3 style="margin-top:var(--s-7)">Cor de prioridade</h3>
+      <p style="color:var(--ink-2);margin-top:.4rem">Como nas salas de controle de alto desempenho (ISA-101), o normal é cinza e a cor só aparece no que é anormal. A cor diz a <b>prioridade</b>. O tipo do evento (buraco, comboio, desvio, atraso) vai sempre escrito, e cada prioridade tem também uma forma própria, para quem não distingue cores.</p>
+      <div class="semantic">
+        <div class="sem"><div class="bar" style="background:var(--alta)"></div><span class="chip alta">alta</span><small>Aviso ativo ou muitos pontos afetados. Vai para o operador.</small></div>
+        <div class="sem"><div class="bar" style="background:var(--media)"></div><span class="chip media">média</span><small>Aviso genérico. Pode seguir sozinho se a confiança for alta.</small></div>
+        <div class="sem"><div class="bar" style="background:var(--baixa)"></div><span class="chip baixa">baixa</span><small>Registrar e acompanhar. Não muda a espera do passageiro.</small></div>
+        <div class="sem"><div class="bar" style="background:var(--ink-2)"></div><span class="chip normal">normal</span><small>Dentro do planejado e do normal do trecho. Sem cor.</small></div>
+        <div class="sem"><div class="bar" style="background:var(--azul)"></div><span class="chip" style="color:var(--azul)">agente</span><small>A IA está trabalhando no caso. Azul de ação, nunca de alarme.</small></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TIPO -->
+  <section>
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">Tipografia</span>
+        <h2>Letra de sinalização, letra de leitura</h2>
+        <p class="lede">A display vem do mundo da sinalização viária. O texto usa uma família desenhada para leitura com baixa visão, porque quem lê a tela pode estar no sol, no ponto, com pressa.</p>
+      </div>
+      <div class="type-grid">
+        <div class="spec"><div class="meta"><span class="n">Archivo Expanded</span><small>Display · 850 · largura 125</small></div><div class="sample s-display">Próximo em 7 min</div></div>
+        <div class="spec"><div class="meta"><span class="n">Archivo Condensed</span><small>Placas e nomes de ponto · 800 · largura 72</small></div><div class="sample s-cond">Largo da Penha · Saens Peña</div></div>
+        <div class="spec"><div class="meta"><span class="n">Atkinson Hyperlegible Next</span><small>Texto · 400 / 700</small></div><div class="sample s-body">A linha 483 está com intervalo maior que o normal. O próximo ônibus chega entre 5 e 9 minutos no ponto Largo da Penha.</div></div>
+        <div class="spec"><div class="meta"><span class="n">Atkinson Hyperlegible Mono</span><small>Dados, IDs, rastreio dos agentes</small></div><div class="sample s-mono">SA-01877 · shape pttw · 10.476,9 m · 13:52:14Z · conf 0,82</div></div>
+        <div class="spec"><div class="meta"><span class="n">Letreiro</span><small>Atkinson Mono 600, âmbar sobre basalto · só dado ao vivo</small></div><div class="sample s-led"><div class="led-row"><span class="num">629</span><span class="dest">Saens Peña</span><span class="eta">4–7 min</span></div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ELEMENTOS -->
+  <section style="background:var(--paper-2)">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">Elementos gráficos</span>
+        <h2>A régua da linha</h2>
+        <p class="lede">É o elemento central da marca: a linha esticada em uma régua, com os ônibus em cima. Basta bater o olho para ver onde a onda quebrou.</p>
+      </div>
+      <div class="el-grid">
+        <div class="el">
+          <div class="scroll-x regua">
+            <svg viewBox="0 0 1000 150" role="img" aria-label="Régua da linha 483 com um buraco de 26 minutos e um comboio de 50 segundos">
+              <g font-family="Atkinson Hyperlegible Mono, ui-monospace, monospace" font-size="12" fill="var(--ink-2)">
+                <text x="20" y="22">483 · Penha → Gal. Osório</text>
+                <text x="980" y="22" text-anchor="end">10:47 sim</text>
+              </g>
+              <rect x="300" y="52" width="300" height="34" fill="url(#hatch)" style="color:var(--alta)" opacity=".35"/>
+              <line x1="300" y1="46" x2="300" y2="92" stroke="var(--alta)" stroke-width="2"/>
+              <line x1="600" y1="46" x2="600" y2="92" stroke="var(--alta)" stroke-width="2"/>
+              <text x="450" y="42" text-anchor="middle" font-family="Atkinson Hyperlegible Mono, ui-monospace, monospace" font-size="12" font-weight="600" fill="var(--alta)">BURACO · 26 min (normal 9)</text>
+              <line x1="20" y1="69" x2="980" y2="69" stroke="var(--ink)" stroke-width="3"/>
+              <g stroke="var(--ink)" stroke-width="2" id="ticks"></g>
+              <g font-family="Archivo, sans-serif" font-weight="800" font-size="12">
+                <rect x="98" y="59" width="44" height="20" rx="3" fill="var(--ink)"/><text x="120" y="73" text-anchor="middle" fill="var(--paper)">483</text>
+                <rect x="238" y="59" width="44" height="20" rx="3" fill="var(--ink)"/><text x="260" y="73" text-anchor="middle" fill="var(--paper)">483</text>
+                <rect x="618" y="59" width="44" height="20" rx="3" fill="var(--ink)"/><text x="640" y="73" text-anchor="middle" fill="var(--paper)">483</text>
+                <rect x="664" y="59" width="44" height="20" rx="3" fill="var(--ink)" stroke="var(--media)" stroke-width="3"/><text x="686" y="73" text-anchor="middle" fill="var(--paper)">483</text>
+                <rect x="838" y="59" width="44" height="20" rx="3" fill="#FFAE1A"/><text x="860" y="73" text-anchor="middle" fill="#151617">483</text>
+              </g>
+              <text x="663" y="108" text-anchor="middle" font-family="Atkinson Hyperlegible Mono, ui-monospace, monospace" font-size="12" font-weight="600" fill="var(--media)">COMBOIO · 50 s</text>
+              <text x="860" y="108" text-anchor="middle" font-family="Atkinson Hyperlegible Mono, ui-monospace, monospace" font-size="12" fill="var(--ink-2)">seu ônibus</text>
+              <g font-family="Atkinson Hyperlegible Mono, ui-monospace, monospace" font-size="11" fill="var(--ink-2)">
+                <text x="20" y="136">Penha</text><text x="450" y="136" text-anchor="middle">Av. Brasil km 14</text><text x="980" y="136" text-anchor="end">Gal. Osório</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+        <div class="el">
+          <h3>Chips: prioridade na cor, tipo no texto</h3>
+          <div class="chips-row">
+            <span class="chip alta">buraco</span><span class="chip media">comboio</span><span class="chip media">desvio</span><span class="chip baixa">atraso</span><span class="chip normal">regular</span>
+            <span class="chip" style="color:var(--azul)">investigando</span><span class="chip" style="color:var(--azul)">crítico revisando</span><span class="chip normal">aguardando operador</span>
+          </div>
+          <p>O mesmo tipo pode ter prioridades diferentes: um desvio de 2 minutos é baixa, um desvio que deixa 8 pontos sem ônibus é alta. Os estados do agente usam o azul.</p>
+        </div>
+        <div class="el">
+          <h3>Gráfico de chegada: 20 pontos, 20 chances</h3>
+          <div style="max-width:520px;background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:.8rem 1rem">
+            <svg class="dotplot" data-dotplot="5.0,5.4,5.7,6.0,6.2,6.4,6.6,6.8,6.9,7.0,7.2,7.3,7.5,7.7,7.9,8.1,8.4,8.7,9.1,9.6" data-corte="9" data-ink="var(--ink)" data-dim="var(--line)" data-label="var(--ink-2)" viewBox="0 0 280 122" role="img" aria-label="Distribuição da chegada da linha 483: 18 de 20 cenários chegam em até 9 minutos"></svg>
+          </div>
+          <p>É um gráfico de pontos por quantis (quantile dotplot). Cada ponto é 1 de 20 cenários de chegada. Em testes publicados na CHI, esse formato levou passageiros a decidir melhor do que a mesma incerteza escrita em texto. O passageiro conta: “18 de 20 chegam em até 9 min, dá tempo de comprar o café”.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- APLICAÇÕES -->
+  <section>
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">Aplicações</span>
+        <h2>Noite no CCO, dia no ponto</h2>
+        <p class="lede">Uma marca com dois mundos. O Centro de Controle trabalha no escuro, com o âmbar marcando o que está ao vivo. O passageiro está no sol, e a tela segue a calçada.</p>
+      </div>
+      <div class="apps">
+        <div class="cco" aria-label="Exemplo de tela do Centro de Controle Operacional">
+          <div class="cco-bar">
+            <span class="brand"><svg viewBox="0 0 64 64" style="color:#E8E8E3"><use href="#mark"/></svg>onda <span class="mono" style="font-weight:400;font-size:.72rem;color:var(--cco-dim);letter-spacing:.06em">CCO</span></span>
+            <span class="load" title="Referência EEMUA 191: menos de 1 alarme a cada 10 min por operador em operação normal">sua carga <span class="meter"><i></i></span><b>3 casos/h</b> · meta ≤ 6</span>
+            <span class="clock"><small>horário simulado</small>10:47:44</span>
+          </div>
+          <div class="cco-body">
+            <div class="inbox">
+              <div class="item sel"><span class="chip alta">buraco</span><span class="t">483 · Largo da Penha</span><span class="d">26 min · aguardando você</span></div>
+              <div class="item"><span class="chip media">comboio</span><span class="t">629 · José Sombra</span><span class="d">50 s · crítico revisando</span></div>
+              <div class="item"><span class="chip normal">desvio</span><span class="t">557 · Rio das Pedras</span><span class="d">arquivado sozinho · ruído de GPS · conf 0,91</span></div>
+            </div>
+            <div class="detail">
+              <div><h4>Intervalo de 26 min na 483</h4><span class="sub">sentido Gal. Osório · planejado 8 min · normal do trecho 9 min · 11 pontos afetados</span></div>
+              <p class="why"><b>Por que veio para você:</b> o aviso é público e a confiança (0,82) ficou abaixo do limite de 0,85 para publicar sozinho.</p>
+<pre class="trace"><span class="ag">investigador</span> → veiculos_da_linha("483")        <b>7 veículos</b>
+<span class="ag">investigador</span> → trajetoria_veiculo("SA-01877")  <b>parado 12 min · Av. Brasil</b>
+<span class="ag">investigador</span> → normal_historico(10:30–10:45)  <b>p50 9,1 · p90 14 min</b>
+<span class="ok">recibos</span>      3 de 3 provas verificadas
+<span class="ag">crítico</span>      → trajetoria_veiculo("SA-02210")  <b>posição varia 3–8 m/min</b></pre>
+              <div class="verdict"><span class="conf">0,82<small>confiança</small></span><p><b>Crítico confirma.</b> Não é GPS travado: dois veículos independentes andam devagar no mesmo trecho.</p></div>
+              <div class="msg"><span class="lbl">Aviso sugerido · nível genérico</span>Linha 483 sentido Gal. Osório com intervalo maior que o normal. Próximo ônibus em cerca de 7 min.</div>
+              <div class="actions"><button class="btn pri" type="button">Aceitar e publicar</button><button class="btn" type="button">Ajustar texto</button><button class="btn" type="button">Rejeitar</button></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="phone" aria-label="Exemplo de tela do passageiro">
+          <div class="screen">
+            <div class="sbar"><span>10:47</span><span>onda</span></div>
+            <div class="placa"><div class="placa-in"><span class="tipo">Você está no ponto</span><span class="nome">Largo da Penha</span><span class="bairro">Penha · sentido Gal. Osório</span></div></div>
+            <div class="led-row"><span class="num">483</span><span class="dest">Gal. Osório</span><span class="eta">7 min</span></div>
+            <svg class="dotplot" data-dotplot="5.0,5.4,5.7,6.0,6.2,6.4,6.6,6.8,6.9,7.0,7.2,7.3,7.5,7.7,7.9,8.1,8.4,8.7,9.1,9.6" data-corte="9" data-ink="#151617" data-dim="#C9CAC4" data-label="#62666B" viewBox="0 0 280 122" role="img" aria-label="18 de 20 cenários chegam em até 9 minutos"></svg>
+            <div class="dp-cap"><b>18 de 20</b> chegam em até 9 min. Cada ponto é uma chance.</div>
+            <div class="led-row"><span class="num">484</span><span class="dest">Copacabana</span><span class="eta">12 min</span></div>
+            <div class="rng">chega entre 10 e 15 min</div>
+            <div class="alert-card"><span class="k">Aviso da operação</span><p>A 483 está com intervalo maior que o normal agora. A 484 também passa na Av. Brasil.</p><span class="src">aprovado por operador do CCO · 10:47</span></div>
+            <button class="pbtn" type="button">Me avisa a hora de sair</button>
+            <div class="foot-note">Dados: SMTR, Prefeitura do Rio de Janeiro</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FUNDAMENTOS -->
+  <section style="background:var(--paper-2)">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">Fundamentos</span>
+        <h2>O que a pesquisa diz, e o que fazemos com isso</h2>
+        <p class="lede">Cada decisão de interface vem de um padrão estudado em transporte, salas de controle ou IA com humano no circuito.</p>
+      </div>
+      <div class="principles">
+        <div class="pr"><h3>Incerteza em pontos, não em texto</h3>
+          <p>Kay, Kola, Hullman e Munson (CHI 2016) criaram o dotplot de quantis para previsão de ônibus no celular. Fernandes e colegas (CHI 2018) mostraram que dotplot e curva acumulada levam a decisões melhores do que a incerteza só em texto.</p>
+          <p class="apply">o app do passageiro mostra 20 pontos de chegada, além do número.</p>
+          <a href="https://mucollective.northwestern.edu/project/uncertainty-bus" target="_blank" rel="noopener">mucollective · uncertainty-bus</a></div>
+        <div class="pr"><h3>Cinza é o normal</h3>
+          <p>O padrão ISA-101 de interfaces de alto desempenho usa fundo neutro e guarda a cor para estados anormais, para que o problema salte aos olhos.</p>
+          <p class="apply">a central fica em basalto e cinza. A cor só aparece por prioridade.</p>
+          <a href="https://control.com/technical-articles/going-gray/" target="_blank" rel="noopener">control.com · Going Gray</a></div>
+        <div class="pr"><h3>Poucos alarmes, todos com motivo</h3>
+          <p>A diretriz EEMUA 191 tem como referência menos de 1 alarme a cada 10 minutos por operador em operação normal. Excesso de alarme faz o operador ignorar o que importa.</p>
+          <p class="apply">a política de risco mira no máximo 6 casos por hora por operador, e a central mostra essa carga.</p>
+          <a href="https://process.honeywell.com/content/dam/process/en/documents/document-lists/doc_asm-consortium/white-papers/February%2028%202005%20-%20Acheiving%20Effective%20Alarm%20System%20Performance%20Benchmarking.pdf" target="_blank" rel="noopener">ASM Consortium · alarm benchmarking</a></div>
+        <div class="pr"><h3>O porquê junto do quê</h3>
+          <p>O People + AI Guidebook do Google recomenda calibrar a confiança do usuário na IA e mostrar as razões nas decisões de alto risco, sem pedir confiança cega.</p>
+          <p class="apply">cada caso diz por que veio para o operador, mostra a confiança e as provas com recibo.</p>
+          <a href="https://pair.withgoogle.com/chapter/explainability-trust/" target="_blank" rel="noopener">PAIR · Explainability + Trust</a></div>
+        <div class="pr"><h3>A linha como régua</h3>
+          <p>Os padrões de diagrama de linha do metrô de Londres e o mapa de Vignelli para Nova York simplificam a linha em uma reta e destacam os terminais, que orientam a viagem.</p>
+          <p class="apply">a régua da linha estica o trajeto e marca os terminais e o seu ônibus.</p>
+          <a href="https://transitmap.net/tag/design-standards/" target="_blank" rel="noopener">transitmap.net · line diagram standards</a></div>
+        <div class="pr"><h3>Nunca só a cor</h3>
+          <p>Uma parte da população não distingue vermelho de verde. Toda informação de estado precisa de uma segunda pista além da cor.</p>
+          <p class="apply">cada prioridade tem forma própria (triângulo, losango, círculo) e o tipo vai escrito. O texto usa Atkinson Hyperlegible, feita para baixa visão.</p>
+          <a href="https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html" target="_blank" rel="noopener">W3C · WCAG uso de cor</a></div>
+      </div>
+      <div class="callout">
+        <span class="big">−13%</span>
+        <p><b>Por que a tela do passageiro importa.</b> Em Seattle, quem usava informação em tempo real (OneBusAway) percebia uma espera 13% menor e esperava de fato quase 2 minutos a menos que quem seguia a tabela (Watkins et al., Transportation Research A, 2011). <a href="https://ideas.repec.org/a/eee/transa/v45y2011i8p839-848.html" target="_blank" rel="noopener" style="color:var(--azul);font-family:var(--f-mono);font-size:.8rem">ideas.repec.org</a></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- LIMPO -->
+  <section>
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">Marca × produto</span>
+        <h2>Expressiva na vitrine, limpa no trabalho</h2>
+        <p class="lede">O operador passa o turno inteiro na tela, e o passageiro olha por três segundos no sol. Nas telas de trabalho fica só o que ajuda a ler e decidir. O ornamento mora na landing e no pitch.</p>
+      </div>
+      <div class="clean">
+        <div class="row head"><span></span><span>Marca · landing, pitch, README</span><span>Produto · central e app do passageiro</span></div>
+        <div class="row"><b>Padrão do calçadão</b><span>Faixas de abertura e divisores</span><span class="prod">Nunca. Fundo liso.</span></div>
+        <div class="row"><b>Animação</b><span>A onda que se regulariza, uma vez</span><span class="prod">Só quando algo muda: caso novo entra, status muda. Nada em loop.</span></div>
+        <div class="row"><b>Cor de destaque</b><span>Azul e âmbar com mais presença</span><span class="prod">Uma ação principal em azul por tela. Âmbar só em dado ao vivo.</span></div>
+        <div class="row"><b>Tipografia</b><span>Archivo expandida em tamanho grande</span><span class="prod">Quatro tamanhos fixos: 12, 14, 16 e 24 px. Display só no título da tela.</span></div>
+        <div class="row"><b>Densidade</b><span>Muito respiro, poucas peças</span><span class="prod">Grade de 8 px, linha de tabela com 40 px de altura, alvo de clique com 40 px ou mais.</span></div>
+        <div class="row"><b>Bordas e sombras</b><span>Livres</span><span class="prod">Linha fina de 1 px para separar. Sem sombra. Raio de 4 px, como placa.</span></div>
+        <div class="row"><b>Números</b><span>Livres</span><span class="prod">Sempre alinhados (tabulares), com unidade e fuso: “10:47 · hora do Rio”.</span></div>
+      </div>
+      <div class="type-scale" aria-label="Escala tipográfica do produto">
+        <div><span style="font-family:var(--f-display);font-stretch:110%;font-weight:800;font-size:24px;letter-spacing:-.01em">Fila de casos</span><small>24 · título da tela</small></div>
+        <div><span style="font-family:var(--f-body);font-weight:700;font-size:16px">483 · Largo da Penha</span><small>16 · título do card</small></div>
+        <div><span style="font-family:var(--f-body);font-size:14px">Próximo ônibus em cerca de 7 min</span><small>14 · texto</small></div>
+        <div><span style="font-family:var(--f-mono);font-size:12px;color:var(--ink-2)">SA-01877 · 13:52:14Z</span><small>12 · dado</small></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VOZ -->
+  <section style="background:var(--paper-2)">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">Voz</span>
+        <h2>Fala como quem conhece a linha</h2>
+        <p class="lede">Direta, concreta e sem alarme. Dá o número, o lugar e o que fazer. Quando não tem certeza, diz isso com o tamanho da dúvida.</p>
+      </div>
+      <div class="voice">
+        <div class="vcol sim"><h3><span class="mk sim">SIM</span> Assim</h3>
+          <div class="q">A 483 está com intervalo de 26 min. Próximo ônibus em cerca de 7 min.<small>número, linha, próximo passo</small></div>
+          <div class="q">Chega entre 5 e 9 min.<small>a incerteza tem tamanho</small></div>
+          <div class="q">Sai agora. A 629 chega em 6 min no seu ponto.<small>uma ação clara</small></div>
+          <div class="q">Pode ser erro de GPS. Um veículo só, sem confirmação.<small>o agente admite dúvida</small></div>
+        </div>
+        <div class="vcol nao"><h3><span class="mk nao">NÃO</span> Assim não</h3>
+          <div class="q">Atenção! Detectamos uma anomalia operacional na linha 483.<small>alarme sem informação</small></div>
+          <div class="q">Previsão: 7 min.<small>finge uma certeza que não tem</small></div>
+          <div class="q">Nossa IA inteligente otimizou sua jornada!<small>fala da tecnologia, não do ônibus</small></div>
+          <div class="q">Evento ID 4f2a classificado com score 0.8213.<small>jargão interno na tela do passageiro</small></div>
+        </div>
+      </div>
+      <div class="never">
+        <div><b>Sem gradiente roxo</b>Cor de marca é chapada, como tinta de placa.</div>
+        <div><b>Sem emoji</b>Estado se mostra com chip e nome, nunca com figurinha.</div>
+        <div><b>Sem âmbar decorativo</b>Âmbar aceso quer dizer que o dado é ao vivo.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TOKENS -->
+  <section>
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">Para o código</span>
+        <h2>Tokens prontos</h2>
+        <p class="lede">Cole no <span class="mono">globals.css</span> do Next.js. As fontes vêm do Google Fonts via <span class="mono">next/font</span>.</p>
+      </div>
+      <div class="code-wrap">
+        <button class="copy" id="copyBtn" type="button">Copiar</button>
+<pre class="code" id="tokens"><span class="c">/* onda · tokens v0.1 */</span>
+:root {
+  --calcario: #EEEEE9;  --calcario-2: #E3E3DD;
+  --basalto:  #151617;  --basalto-2:  #565A5F;
+  --azul:     #0B4EA2;  --ambar:      #FFAE1A;
+  <span class="c">/* prioridade: cor só no anormal, tipo sempre escrito */</span>
+  --alta:     #CF2438;  --media:      #C25A0A;
+  --baixa:    #0E7490;  --normal:     var(--basalto-2);
+  --radius:   4px;      <span class="c">/* placa, não pílula */</span>
+  --font-display: "Archivo";                    <span class="c">/* wdth 125 títulos · 72 placas */</span>
+  --font-body:    "Atkinson Hyperlegible Next";
+  --font-mono:    "Atkinson Hyperlegible Mono"; <span class="c">/* dados e letreiro */</span>
+  <span class="c">/* escala do produto: 12 dado · 14 texto · 16 card · 24 tela */</span>
+  --text-xs: 12px;  --text-sm: 14px;  --text-md: 16px;  --text-lg: 24px;
+  --space: 8px;     <span class="c">/* grade de 8 px; linha de tabela = 40 px */</span>
+}
+.cco { <span class="c">/* modo noite do Centro de Controle */</span>
+  --bg: #0E1013;  --panel: #161A1F;  --line: #272C33;
+  --fg: #E8E8E3;  --dim:   #8A9098;  --azul: #5B9BFF;
+  --alta: #FF5466;  --media: #FF8A3D;  --baixa: #5CC8DC;
+}</pre>
+      </div>
+    </div>
+  </section>
+</main>
+
+<svg class="calcadao" preserveAspectRatio="none" viewBox="0 0 1200 72" aria-hidden="true"><rect width="1200" height="72" fill="url(#pedra)"/></svg>
+<footer><div class="wrap"><span>onda · identidade visual v0.1</span><span>Builders Day Rio · trilha Prefeitura do Rio</span></div></footer>
+
+<script>
+(function(){
+  // dotplot de quantis: cada ponto = 1 de N cenários, empilhados em faixas de 1 min
+  var NS='http://www.w3.org/2000/svg';
+  document.querySelectorAll('svg[data-dotplot]').forEach(function(svg){
+    var qs=svg.getAttribute('data-dotplot').split(',').map(Number);
+    var corte=Number(svg.getAttribute('data-corte'));
+    var ink=svg.getAttribute('data-ink'), dim=svg.getAttribute('data-dim'), lab=svg.getAttribute('data-label');
+    var W=280, x0=12, x1=268, maxMin=15, base=96, pxMin=(x1-x0)/maxMin, r=pxMin*0.42, step=r*2+1.5;
+    var bins={}, out='';
+    out+='<line x1="'+x0+'" y1="'+(base+r+3)+'" x2="'+x1+'" y2="'+(base+r+3)+'" stroke="'+lab+'" stroke-width="1"/>';
+    [0,5,10,15].forEach(function(m){var x=x0+m*pxMin;out+='<line x1="'+x+'" y1="'+(base+r+3)+'" x2="'+x+'" y2="'+(base+r+8)+'" stroke="'+lab+'"/><text x="'+x+'" y="'+(base+r+20)+'" text-anchor="middle" font-family="Atkinson Hyperlegible Mono, ui-monospace, monospace" font-size="10" fill="'+lab+'">'+m+(m===15?' min':'')+'</text>';});
+    var xc=x0+corte*pxMin;
+    out+='<line x1="'+xc+'" y1="8" x2="'+xc+'" y2="'+(base+r+3)+'" stroke="'+lab+'" stroke-dasharray="3 3"/>';
+    qs.forEach(function(q){
+      var b=Math.floor(q); bins[b]=(bins[b]||0)+1;
+      var cx=x0+(b+0.5)*pxMin, cy=base-(bins[b]-1)*step;
+      out+='<circle cx="'+cx.toFixed(1)+'" cy="'+cy.toFixed(1)+'" r="'+r.toFixed(1)+'" fill="'+(q<=corte?ink:dim)+'"/>';
+    });
+    svg.innerHTML=out;
+  });
+
+  // marcas de ponto na régua
+  var ticks=document.getElementById('ticks');
+  if(ticks){var s='';for(var x=40;x<980;x+=40){s+='<line x1="'+x+'" y1="63" x2="'+x+'" y2="75"/>';}ticks.innerHTML=s;}
+
+  // onda do hero: ônibus saem do comboio e voltam ao intervalo regular
+  var path=document.getElementById('wavePath'), g=document.getElementById('buses');
+  var stateEl=document.getElementById('state'), regEl=document.getElementById('reg');
+  if(!path||!g) return;
+  var N=7, L=path.getTotalLength();
+  var offs=[0,-0.07,-0.1,0.03,0.06,0,-0.04];
+  var dots=[];
+  for(var i=0;i<N;i++){
+    var c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    var mine=(i===4);
+    c.setAttribute('r',mine?13:9);
+    c.setAttribute('fill',mine?'#FFAE1A':'var(--ink)');
+    if(mine){c.setAttribute('stroke','var(--paper)');c.setAttribute('stroke-width','3');}
+    g.appendChild(c);dots.push(c);
+  }
+  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function bunch(t){ // ciclo de 11 s: 0–5 desfaz o comboio, 5–9 regular, 9–11 volta a embolar
+    var p=t%11;
+    if(p<5){var k=p/5;return Math.pow(1-k,2);}
+    if(p<9) return 0;
+    var q=(p-9)/2;return q*q;
+  }
+  function draw(t){
+    var b=reduce?0:bunch(t), phase=reduce?0.02:(t*0.018)%1;
+    var pos=[];
+    for(var i=0;i<N;i++){
+      var u=(phase+i/N+offs[i]*b)%1; if(u<0)u+=1;
+      pos.push(u);
+      var pt=path.getPointAtLength(u*L);
+      dots[i].setAttribute('cx',pt.x.toFixed(1));dots[i].setAttribute('cy',pt.y.toFixed(1));
+    }
+    var sorted=pos.slice().sort(function(a,b){return a-b;});
+    var gaps=[];for(var j=0;j<N;j++){gaps.push(((sorted[(j+1)%N]-sorted[j])+1)%1);}
+    var mean=1/N, v=0;gaps.forEach(function(x){v+=(x-mean)*(x-mean);});
+    var cv=Math.sqrt(v/N)/mean, reg=Math.max(0,Math.round(100-cv*100));
+    regEl.textContent=reg+'%';
+    var ok=reg>=85;
+    stateEl.className='chip '+(ok?'normal':'media');
+    stateEl.textContent=ok?'regular':'comboio';
+  }
+  if(reduce){draw(0);return;}
+  var t0=null;
+  function loop(ts){if(t0===null)t0=ts;draw((ts-t0)/1000);requestAnimationFrame(loop);}
+  draw(0);requestAnimationFrame(loop);
+})();
+
+(function(){
+  var btn=document.getElementById('copyBtn'), pre=document.getElementById('tokens');
+  if(!btn||!pre) return;
+  btn.addEventListener('click',function(){
+    var txt=pre.innerText;
+    function sel(){var r=document.createRange();r.selectNodeContents(pre);var s=window.getSelection();s.removeAllRanges();s.addRange(r);btn.textContent='Selecionado';}
+    try{
+      navigator.clipboard.writeText(txt).then(function(){btn.textContent='Copiado';setTimeout(function(){btn.textContent='Copiar';},1600);},sel);
+    }catch(e){sel();}
+  });
+})();
+</script>

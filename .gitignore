@@ -1,0 +1,28 @@
+# dados brutos (GPS, GTFS) ficam fora do git
+data/
+*.jsonl
+*.jsonl.gz
+*.jsonl.xz
+*.parquet
+*.duckdb
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# node
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+
+# segredos
+.env
+.env.*
+!.env.example
+
+# sistema
+.DS_Store

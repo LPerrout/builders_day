@@ -1,0 +1,149 @@
+import Link from "next/link";
+import { Etiqueta } from "@/components/ui/Etiqueta";
+import { horaSeg, minutos, pct } from "@/lib/formato";
+import { PRIORIDADE, STATUS, STATUS_DECIDIVEL, TIPO, VEREDITO } from "@/lib/textos";
+import type { CasoDetalhe } from "@/lib/tipos";
+import { FormDecisao } from "./FormDecisao";
+import { Historico } from "./Historico";
+
+/** Caso aberto: o que aconteceu, o que a IA encontrou, a revisão independente e a decisão. */
+export function DetalheCaso({ caso, onDecidido }: { caso: CasoDetalhe; onDecidido: () => void }) {
+  const anormal = caso.observado_min != null && caso.normal_min != null && caso.observado_min > caso.normal_min * 2;
+  const podeDecidir = STATUS_DECIDIVEL.has(caso.status) && !caso.decisao;
+
+  return (
+    <div className="detalhe">
+      <section className="cartao detalhe-cab">
+        <div className="etiquetas">
+          <Etiqueta tom={caso.prioridade}>{PRIORIDADE[caso.prioridade]}</Etiqueta>
+          <Etiqueta>{TIPO[caso.tipo]}</Etiqueta>
+          <Etiqueta tom={caso.status === "publicado" ? "ok" : "neutro"}>{STATUS[caso.status]}</Etiqueta>
+        </div>
+        <h1>{caso.titulo}</h1>
+        <p className="secundario">
+          Linha {caso.linha}
+          {caso.sentido ? `, sentido ${caso.sentido}` : ""}
+          {caso.stop_name ? `, no ponto ${caso.stop_name}` : ""}. Detectado às {horaSeg(caso.detectado_em)}.
+        </p>
+        <div className="numeros">
+          {caso.observado_min != null && (
+            <div className={`numero${anormal ? " anormal" : ""}`}>
+              <span>Intervalo agora</span>
+              <b>{minutos(caso.observado_min)}</b>
+            </div>
+          )}
+          {caso.planejado_min != null && (
+            <div className="numero">
+              <span>Planejado</span>
+              <b>{minutos(caso.planejado_min)}</b>
+            </div>
+          )}
+          {caso.normal_min != null && (
+            <div className="numero">
+              <span>Normal neste horário</span>
+              <b>{minutos(caso.normal_min)}</b>
+            </div>
+          )}
+          {caso.dossie?.pontos_afetados != null && (
+            <div className="numero">
+              <span>Pontos afetados</span>
+              <b>{caso.dossie.pontos_afetados}</b>
+            </div>
+          )}
+        </div>
+        {caso.motivo_humano && podeDecidir && (
+          <p className="porque">
+            <b>Por que este caso precisa de você: </b>
+            {caso.motivo_humano}
+          </p>
+        )}
+      </section>
+
+      {caso.dossie && (
+        <section className="cartao" aria-label="O que a IA encontrou">
+          <div className="cartao-cab">
+            <h2>O que a IA encontrou</h2>
+            <span className="terciario">{caso.dossie.modelo}</span>
+          </div>
+          <div className="cartao-corpo">
+            <p>{caso.dossie.hipotese}</p>
+            <ul className="provas">
+              {caso.dossie.provas.map((p) => (
+                <li key={p.ref}>
+                  {p.verificada ? <IconeOk /> : <IconeDuvida />}
+                  <span>
+                    {p.descricao}
+                    <span className="dado origem">origem: {p.ref}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {caso.dossie.alternativas.length > 0 && (
+              <p className="secundario">Outra explicação considerada: {caso.dossie.alternativas.join("; ")}</p>
+            )}
+          </div>
+        </section>
+      )}
+
+      {caso.parecer && (
+        <section className="cartao" aria-label="Revisão independente">
+          <div className="cartao-cab">
+            <h2>Revisão independente</h2>
+            <span className="terciario">feita por outro modelo de IA · {caso.parecer.modelo}</span>
+          </div>
+          <div className="cartao-corpo revisao">
+            <div className="confianca">
+              <b>{pct(caso.parecer.confianca)}</b>
+              <span>confiança</span>
+            </div>
+            <p>
+              <b>{VEREDITO[caso.parecer.veredito]}.</b> {caso.parecer.motivos}
+            </p>
+          </div>
+        </section>
+      )}
+
+      {podeDecidir && <FormDecisao caso={caso} onDecidido={onDecidido} />}
+
+      {caso.decisao && (
+        <section className="cartao">
+          <div className="cartao-cab">
+            <h2>Decisão registrada</h2>
+          </div>
+          <div className="cartao-corpo">
+            <p>
+              {caso.decisao.operador} {caso.decisao.decisao === "rejeitou" ? "rejeitou o alerta" : caso.decisao.decisao === "ajustou" ? "editou e publicou o aviso" : "aprovou o aviso"} às{" "}
+              {horaSeg(caso.decisao.decidido_em)}.
+            </p>
+            {caso.decisao.texto_final && caso.decisao.decisao !== "rejeitou" && <p className="aviso-sugerido">{caso.decisao.texto_final}</p>}
+            {caso.status === "publicado" && (
+              <p className="sucesso">
+                O aviso já está no app do passageiro.{" "}
+                <Link href={`/passageiro?linha=${encodeURIComponent(caso.linha)}&ponto=${encodeURIComponent(caso.stop_id ?? "")}`}>Ver como o passageiro vê</Link>
+              </p>
+            )}
+          </div>
+        </section>
+      )}
+
+      <Historico passos={caso.passos} detector={caso.detector} />
+    </div>
+  );
+}
+
+function IconeOk() {
+  return (
+    <svg viewBox="0 0 20 20" aria-label="Prova verificada">
+      <circle cx="10" cy="10" r="9" fill="var(--ok-suave)" />
+      <path d="m6 10.2 2.6 2.6L14 7.4" fill="none" stroke="var(--ok)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+function IconeDuvida() {
+  return (
+    <svg viewBox="0 0 20 20" aria-label="Prova sem origem verificada">
+      <circle cx="10" cy="10" r="9" fill="var(--media-suave)" />
+      <path d="M10 5.5v5.5M10 13.8v.4" stroke="var(--media)" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}

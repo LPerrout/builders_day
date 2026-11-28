@@ -1,0 +1,103 @@
+# Como a onda funciona
+
+## Em uma frase
+
+O GPS dos ônibus entra, o sistema descobre sozinho o que saiu do planejado, uma IA investiga, outra IA revisa, e só os casos que precisam de julgamento chegam ao operador da SMTR. O aviso que ele aprova aparece para o passageiro em segundos.
+
+## Quem usa
+
+| Tela | Endereço | Quem | Para quê |
+| --- | --- | --- | --- |
+| Central do operador | `/` | Operador da SMTR (no computador) | Ver os casos, entender o que a IA encontrou e decidir se vira aviso |
+| App do passageiro | `/passageiro` | Cidadão (no celular) | Saber quando o ônibus chega e ver avisos aprovados |
+
+## O caminho de um caso
+
+1. **Dados entram.** O GPS de cada ônibus chega pela API da SMTR (ou de um arquivo gravado, no modo simulação). O núcleo projeta cada posição no trajeto da linha (GTFS).
+2. **Detecção automática (Sentinela).** Regras simples comparam o realizado com o planejado: intervalo longo, ônibus colados, fora do trajeto, atraso. Cada problema vira um **caso**.
+3. **Investigação (IA 1).** Um modelo de IA consulta os dados por ferramentas (posição dos ônibus, histórico do trecho, qualidade do GPS) e escreve uma explicação com provas. Cada prova aponta de onde veio.
+4. **Checagem das provas (código).** O sistema confere que toda prova citada veio mesmo de uma consulta feita. Prova sem origem é marcada.
+5. **Revisão independente (IA 2, outro modelo).** Um segundo modelo, de outra empresa, tenta derrubar a explicação (é erro de GPS? relógio errado?) e dá uma confiança de 0 a 100%.
+6. **Regra de encaminhamento (código).** `backend/app/agentes/politica.py` decide: casos claros e de baixo impacto seguem sozinhos; aviso direto ao passageiro, confiança abaixo de 85% ou discordância entre as IAs vão para o operador.
+7. **Operador decide.** Aprova, edita o texto ou rejeita. Nome e horário ficam registrados.
+8. **Passageiro vê.** O aviso aprovado aparece no app na hora (eventos ao vivo).
+9. **Aprendizado.** As decisões do operador viram regras escritas que a IA passa a considerar.
+
+Hoje os passos 3, 5 e 9 usam **dados de exemplo** (a tela mostra uma faixa amarela avisando). Os passos 6, 7 e 8 já funcionam de verdade.
+
+## Onde fica cada coisa
+
+```
+builders_day/
+├── backend/                      API em Python (FastAPI)
+│   └── app/
+│       ├── main.py               liga tudo: cria a API e as rotas
+│       ├── config.py             configurações por variável de ambiente
+│       ├── dominio/modelos.py    O CONTRATO: formato de caso, decisão, aviso, previsão
+│       ├── nucleo/               DADOS (Marcos): GPS, GTFS, previsão de chegada
+│       │   ├── previsao.py       interface que a previsão real precisa seguir
+│       │   └── exemplo.py        previsão de exemplo
+│       ├── agentes/              IA (Tiago): detecção, investigação, revisão, encaminhamento
+│       │   ├── politica.py       regra de quando chamar o operador (pronta, com testes)
+│       │   └── exemplo.py        casos de exemplo
+│       ├── servicos/             peças de apoio
+│       │   ├── relogio.py        horário do sistema (real ou simulado)
+│       │   ├── repositorio.py    guarda casos, decisões e avisos
+│       │   └── eventos.py        avisa as telas quando algo muda
+│       ├── api/rotas.py          endereços da API, separados por quem usa
+│       └── entregas/             eventos.csv e decisoes.csv no formato da organização
+│
+├── frontend/                     telas em Next.js (Luiz)
+│   ├── app/page.tsx              Central do operador (só monta os componentes)
+│   ├── app/passageiro/page.tsx   App do passageiro
+│   ├── components/central/       indicadores, fila, detalhe do caso, decisão, histórico
+│   ├── components/passageiro/    cartão de chegada, gráfico de 20 pontos, avisos
+│   ├── components/layout/        cabeçalho com relógio
+│   └── lib/                      conexão com a API, tipos, textos da interface
+│
+└── docs/                         este arquivo e a identidade visual
+```
+
+## Endereços da API
+
+Lista completa e testável em `/docs` (Swagger).
+
+| Endereço | Para quê |
+| --- | --- |
+| `GET /relogio` | Horário do sistema e se está em simulação |
+| `GET /casos` | Fila de casos |
+| `GET /casos/{id}` | Tudo sobre um caso: investigação, revisão, histórico |
+| `POST /casos/{id}/decisao` | Registra a decisão do operador |
+| `GET /metricas` | Casos abertos, carga do operador, concordância IA × operador |
+| `GET /linhas` | Linhas e pontos para o passageiro escolher |
+| `GET /previsao?linha=&stop_id=` | Próximos ônibus no ponto, com faixa de incerteza |
+| `GET /avisos` | Avisos aprovados |
+| `GET /stream` | Eventos ao vivo para as telas |
+| `GET /export/eventos.csv`, `/export/decisoes.csv` | Entregáveis do hackathon |
+
+## Dados de exemplo × dados reais
+
+Com `MOCK=true` (padrão de hoje), a API carrega 3 casos e uma previsão fictícios, com códigos `EX-*`, e as telas mostram a faixa amarela. Quando o núcleo e os agentes estiverem prontos, `MOCK=false` desliga os exemplos. Nada fictício é apresentado como real.
+
+## O que cada pessoa conecta
+
+| Quem | O que entregar | Onde encaixa |
+| --- | --- | --- |
+| Marcos | Previsão real (mesmo formato de `PrevisaoExemplo`) e linhas do GTFS | `nucleo/` e trocar em `api/estado.py` |
+| Tiago | Sentinela, Investigador, Crítico e Aprendiz gravando casos com `repositorio.salvar_caso(...)` e chamando `politica.encaminhar(...)` | `agentes/` |
+| Luiz | Deploy, painel de acerto da previsão, botão simulação/ao vivo | `frontend/` e infraestrutura |
+| Daniel | README (problema, time, links) e roteiro do pitch | `README.md` |
+
+## Como rodar no computador
+
+```bash
+# API  →  http://localhost:8000/docs
+cd backend && python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+.venv/bin/uvicorn app.main:app --reload --port 8000
+
+# Telas  →  http://localhost:3000
+cd frontend && npm install && npm run dev
+
+# Testes
+cd backend && .venv/bin/pytest -q
+```

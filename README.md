@@ -1,0 +1,119 @@
+# onda · Torre de Controle
+
+> Uma equipe de agentes de IA que trabalha como uma sala de controle de ônibus: investiga cada anomalia com provas, contesta a própria conclusão com outro modelo e só chama o operador da SMTR quando importa. O aviso aprovado chega ao passageiro em segundos.
+
+**Trilha:** Prefeitura do Rio · Builders Day Rio, 28/11/2026
+
+| | |
+| --- | --- |
+| **Time** | _(nome do time)_ |
+| **Integrantes** | Daniel (PO, operador da triagem, pitch) · Marcos (dados) · Tiago (agentes e backend) · Luiz (front, CI/CD e deploy) |
+| **Deploy** | Central: _(link Vercel)_ · API: _(link Railway)_/docs |
+
+## Problema
+
+_(Daniel: quem tem a dor, como resolve hoje, quanto custa.)_ A SMTR sabe onde cada um dos mais de 4 mil ônibus está, mas não cruza isso com o planejado em tempo real. Atrasos, buracos de intervalo e comboios são apurados no dia seguinte ou horas depois (Anexo I do Desafio Rio 2025, Desafio 10). O passageiro no ponto continua vendo um horário de tabela que já não vale.
+
+## Resumo da solução
+
+Uma aplicação web com duas telas no mesmo deploy:
+
+- **Central do operador** (`/`): fila de casos já investigados e contestados, dossiê com provas, parecer do Crítico, decisão aceitar / ajustar / rejeitar, rastro de cada agente, carga do operador e concordância IA × operador.
+- **App do passageiro** (`/passageiro`): escolhe linha e ponto, vê a chegada com faixa de incerteza (gráfico de 20 pontos) e os avisos aprovados pelo operador.
+
+## Como testar (jurado)
+
+1. Abra a Central: _(link)_. O horário simulado aparece no topo.
+2. Na fila, abra o caso **483 · Largo da Penha** (prioridade alta, “aguardando você”).
+3. Leia o dossiê, o parecer do Crítico e o motivo de ter vindo para você.
+4. Escreva seu nome, clique em **Ajustar texto**, edite o aviso e clique em **Publicar texto ajustado**.
+5. Clique em **Conferir no app do passageiro**: o aviso aparece no ponto em segundos.
+6. As decisões ficam registradas em `/export/decisoes.csv` e os eventos em `/export/eventos.csv` na API.
+
+## Arquitetura
+
+```
+GPS (API de frota ao vivo ou replay gravado) + GTFS
+        │
+        ▼
+Gêmeo digital (estado de cada ônibus + flags de qualidade)
+        │
+  ┌─────┼──────────────────────┐
+  ▼     ▼                      ▼
+Previsor  Sentinela (regras)   Feed GTFS-RT
+P10–P90      │ caso por chave (abre / atualiza / fecha)
+  │          ▼
+  │     Investigador (Claude Haiku 5.5) ── dossiê com recibos ──► Crítico (gpt-oss-120b, outro fornecedor)
+  │          ▲                                                   │
+  │          └────────────── contesta (máx. 1 volta) ────────────┤
+  │                                                              ▼
+  │                                              Política de risco (código)
+  │                                     baixo risco → segue sozinho, registrado
+  │                                     alto risco  → Operador SMTR
+  ▼                                                              │ decisões
+App do passageiro ◄────────── aviso aprovado ────────────────────┤
+                                                                 ▼
+                                                   Aprendiz → manual operacional vivo
+```
+
+- **O código calcula, o agente decide, o humano aprova.** Nenhum modelo lê o GPS bruto: os agentes recebem resumos devolvidos por ferramentas.
+- **Provas com recibo:** cada prova do dossiê cita o identificador de um dado que uma ferramenta devolveu naquela execução. Prova sem recibo devolve o caso.
+- **Modelo diferente na triagem:** o Crítico é de outro fornecedor e outro modelo. Cada linha de `decisoes.csv` registra o modelo usado.
+- **Sem dependência de fornecedor** (pedido do edital): o modelo de cada agente é uma variável de ambiente (`INVESTIGADOR_MODEL`, `CRITICO_MODEL`, …).
+- **Quando chamar o humano:** aviso ativo, confiança abaixo de 0,85, Crítico em desacordo ou prova não verificada. Meta de carga: no máximo 6 casos/h por operador (referência EEMUA 191).
+
+### Modelos por agente
+
+| Agente | Modelo | Por quê |
+| --- | --- | --- |
+| Sentinela | Regras em Python | Detecção é conta; auditável e sem custo |
+| Investigador | Claude Haiku 5.5 (Anthropic) | Mais tokens por caso; barato e bom com ferramentas |
+| Crítico | gpt-oss-120b via Groq; reserva Claude Sonnet 5.5 | Outro fornecedor, pesos abertos (pode rodar na infraestrutura da Prefeitura), rápido |
+| Aprendiz | Claude Sonnet 5.5 | Roda raramente, a regra precisa ser bem escrita |
+
+### Como a IA foi usada para construir
+
+_(preencher: ferramentas de IA usadas no desenvolvimento e em quê.)_
+
+## Estrutura
+
+```
+backend/    FastAPI · contratos em app/schemas.py · /docs (Swagger)
+frontend/   Next.js · Central (/) e Passageiro (/passageiro)
+docs/       ARQUITETURA.md (como tudo funciona, em linguagem simples) · identidade-visual.html
+.github/    CI: lint, testes, typecheck, build e imagem Docker
+```
+
+### Rodar localmente
+
+```bash
+# API
+cd backend && python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+.venv/bin/uvicorn app.main:app --reload --port 8000      # http://localhost:8000/docs
+.venv/bin/pytest -q
+
+# Front
+cd frontend && npm install
+NEXT_PUBLIC_API_URL=http://localhost:8000 npm run dev    # http://localhost:3000
+```
+
+Variáveis de ambiente: veja `.env.example`. Com `MOCK=true` a API serve **dados de exemplo** (ids `EX-*`) e as telas mostram uma faixa avisando. Nada de exemplo é apresentado como dado real.
+
+## O que veio pronto
+
+- **Dados:** GPS e GTFS da SMTR, Prefeitura do Rio de Janeiro, e os arquivos do repositório da organização (`builders-day-rio/mobilidade`).
+- **Bibliotecas backend:** FastAPI, Uvicorn, Pydantic, pytest, httpx, Ruff.
+- **Bibliotecas frontend:** Next.js, React, TypeScript.
+- **Fontes:** Archivo e Atkinson Hyperlegible (Google Fonts).
+- **Scripts da organização** usados como referência: `avaliar_previsao.py`, `baseline_previsao.py`, `exemplo_juncao.py` (indicar aqui se algum for copiado).
+- **Modelos de IA:** Claude (Anthropic) e gpt-oss-120b (OpenAI, servido pela Groq), via API.
+
+Todo o código deste repositório foi escrito no dia 28/11/2026, a partir das 10h.
+
+## Vídeo demo
+
+_(opcional, até 60 s)_
+
+---
+
+Dados: SMTR, Prefeitura do Rio de Janeiro.

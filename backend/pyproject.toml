@@ -1,0 +1,17 @@
+[project]
+name = "onda-backend"
+version = "0.1.0"
+description = "Torre de Controle: central de operação com agentes de IA para a mobilidade do Rio"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501", "UP042"]

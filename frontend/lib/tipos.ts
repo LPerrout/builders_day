@@ -1,0 +1,156 @@
+// Espelho de backend/app/dominio/modelos.py (o contrato). Mudou lá, mude aqui.
+
+export type ModoRelogio = "ao_vivo" | "replay";
+export type TipoEvento = "buraco" | "comboio" | "desvio" | "atraso" | "viagem_nao_saiu" | "excesso_velocidade";
+export type Prioridade = "alta" | "media" | "baixa" | "normal";
+export type StatusCaso =
+  | "novo"
+  | "investigando"
+  | "em_revisao"
+  | "contestado"
+  | "aguardando_operador"
+  | "publicado"
+  | "arquivado"
+  | "rejeitado"
+  | "nao_verificado";
+export type Veredito = "confirma" | "enfraquece" | "derruba" | "pede_mais_prova";
+export type NivelAviso = "nenhum" | "generico" | "ativo";
+export type DecisaoHumana = "aceitou" | "rejeitou" | "ajustou";
+
+export interface Relogio {
+  agora: string;
+  modo: ModoRelogio;
+  velocidade: number;
+  janela_replay: string | null;
+  dados_de_exemplo: boolean;
+}
+
+export interface PrevisaoVeiculo {
+  id_veiculo: string;
+  linha: string;
+  destino: string;
+  stop_id: string;
+  chegada_p50: string;
+  chegada_p10: string;
+  chegada_p90: string;
+  quantis_min: number[];
+}
+
+export interface Previsao {
+  agora: string;
+  linha: string;
+  stop_id: string;
+  stop_name: string;
+  veiculos: PrevisaoVeiculo[];
+}
+
+export interface Ponto {
+  stop_id: string;
+  stop_name: string;
+  sentido: string;
+}
+
+export interface LinhaDemo {
+  linha: string;
+  nome: string;
+  pontos: Ponto[];
+}
+
+export interface Prova {
+  descricao: string;
+  ref: string;
+  verificada: boolean;
+}
+
+export interface Dossie {
+  hipotese: string;
+  provas: Prova[];
+  alternativas: string[];
+  passageiros_afetados_estimados: number | null;
+  pontos_afetados: number | null;
+  lacunas: string[];
+  texto_sugerido: string | null;
+  nivel_sugerido: NivelAviso;
+  modelo: string;
+}
+
+export interface Parecer {
+  veredito: Veredito;
+  confianca: number;
+  motivos: string;
+  furo_encontrado: string | null;
+  modelo: string;
+  avaliado_em: string | null;
+}
+
+export interface PassoAgente {
+  em: string;
+  agente: string;
+  acao: string;
+  resumo: string;
+  ms: number | null;
+  tokens: number | null;
+  custo_usd: number | null;
+}
+
+export interface CasoResumo {
+  id: string;
+  chave: string;
+  tipo: TipoEvento;
+  prioridade: Prioridade;
+  status: StatusCaso;
+  etapa_atual: string | null;
+  linha: string;
+  sentido: string | null;
+  stop_id: string | null;
+  stop_name: string | null;
+  id_veiculo: string | null;
+  titulo: string;
+  detectado_em: string;
+  atualizado_em: string;
+  confianca: number | null;
+  risco: number | null;
+}
+
+export interface Decisao {
+  decisao: DecisaoHumana;
+  operador: string;
+  decidido_em: string;
+  texto_final: string | null;
+}
+
+export interface CasoDetalhe extends CasoResumo {
+  descricao: string;
+  evidencia_regra: string;
+  confianca_regra: number;
+  detector: string;
+  planejado_min: number | null;
+  normal_min: number | null;
+  observado_min: number | null;
+  motivo_humano: string | null;
+  dossie: Dossie | null;
+  parecer: Parecer | null;
+  passos: PassoAgente[];
+  decisao: Decisao | null;
+}
+
+export interface Aviso {
+  id_caso: string;
+  linha: string;
+  stop_ids: string[];
+  texto: string;
+  nivel: NivelAviso;
+  publicado_em: string;
+  aprovado_por: string;
+}
+
+export interface Metricas {
+  casos_abertos: number;
+  casos_para_operador_ultima_hora: number;
+  meta_casos_por_hora: number;
+  decisoes_total: number;
+  concordancia_ia_operador: number | null;
+  meta_concordancia: number;
+  previsao_dentro_2min: number | null;
+  previsao_amostras: number;
+}
