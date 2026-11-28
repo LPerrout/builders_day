@@ -13,6 +13,12 @@
 | **Time** | Linkfy |
 | **Integrantes** | Daniel Gudin · Luiz Perrout · Marcos Theodoro · Tiago Gomes |
 
+### Vídeo da plataforma (3 min)
+
+[![Vídeo da plataforma: clique para assistir](docs/video_plataforma-capa.png)](docs/video_plataforma.mp4)
+
+Clique na imagem para abrir o vídeo ([docs/video_plataforma.mp4](docs/video_plataforma.mp4)).
+
 ---
 
 ## Como testar (para o júri)
