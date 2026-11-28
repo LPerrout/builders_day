@@ -148,7 +148,7 @@ export function Mapa({ tracados, paradas, veiculos, chuva = [], foco, rotuloFoco
       }
       if (limites.isValid()) {
         m.invalidateSize();
-        m.fitBounds(limites.pad(0.06), { maxZoom: 16 });
+        m.fitBounds(limites, { maxZoom: 16, paddingTopLeft: [40, 56], paddingBottomRight: [40, 24] });
         vista.current = chaveVista;
       }
     }

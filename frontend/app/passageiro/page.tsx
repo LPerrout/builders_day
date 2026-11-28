@@ -19,11 +19,12 @@ function AppDoPassageiro() {
   const params = useSearchParams();
   const linha = params.get("linha") ?? "";
   const ponto = params.get("ponto") ?? "";
+  const sentido = params.get("sentido") ?? "";
   return (
     <>
       <Cabecalho />
       <main className="passageiro">
-        {linha && ponto ? <Resultado linha={linha} ponto={ponto} /> : <Consulta linhaInicial={linha} />}
+        {linha && ponto ? <Resultado linha={linha} ponto={ponto} sentido={sentido} /> : <Consulta linhaInicial={linha} />}
         <p className="fonte-dados">Previsão calculada com a posição real dos ônibus e o trajeto oficial da linha. Dados: SMTR, Prefeitura do Rio de Janeiro.</p>
       </main>
     </>
