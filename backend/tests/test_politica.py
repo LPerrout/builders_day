@@ -32,6 +32,27 @@ def test_critico_derruba_com_confianca_arquiva():
     assert r.status is StatusCaso.arquivado
 
 
-def test_critico_discorda_fica_contestado():
+def test_enfraquece_baixo_impacto_registra_sem_operador():
     r = encaminhar(parecer(Veredito.enfraquece, 0.6), NivelAviso.generico, 3, provas_verificadas=True)
+    assert r.status is StatusCaso.arquivado
+    assert "sem operador" in r.motivo
+
+
+def test_enfraquece_sem_aviso_registra_sem_operador():
+    r = encaminhar(parecer(Veredito.enfraquece, 0.6), NivelAviso.nenhum, None, provas_verificadas=True)
+    assert r.status is StatusCaso.arquivado
+
+
+def test_enfraquece_aviso_ativo_fica_contestado():
+    r = encaminhar(parecer(Veredito.enfraquece, 0.6), NivelAviso.ativo, 1, provas_verificadas=True)
+    assert r.status is StatusCaso.contestado
+
+
+def test_enfraquece_muitos_pontos_fica_contestado():
+    r = encaminhar(parecer(Veredito.enfraquece, 0.6), NivelAviso.generico, 11, provas_verificadas=True)
+    assert r.status is StatusCaso.contestado
+
+
+def test_pede_mais_prova_fica_contestado():
+    r = encaminhar(parecer(Veredito.pede_mais_prova, 0.5), NivelAviso.generico, 3, provas_verificadas=True)
     assert r.status is StatusCaso.contestado

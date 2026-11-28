@@ -21,6 +21,13 @@ class Encaminhamento:
     motivo: str  # aparece na tela como "Por que este caso precisa de você" ou no histórico
 
 
+def _risco_alto(nivel_sugerido: NivelAviso, pontos_afetados: int | None) -> bool:
+    """Aviso direto aos passageiros ou aviso genérico em muitos pontos."""
+    if nivel_sugerido is NivelAviso.ativo:
+        return True
+    return nivel_sugerido is NivelAviso.generico and (pontos_afetados or 0) > MAX_PONTOS_AVISO_AUTOMATICO
+
+
 def encaminhar(
     parecer: Parecer | None,
     nivel_sugerido: NivelAviso,
@@ -40,6 +47,13 @@ def encaminhar(
             return Encaminhamento(StatusCaso.arquivado, f"A revisão derrubou o alerta com {pct} de confiança.")
         return Encaminhamento(
             StatusCaso.aguardando_operador, f"A revisão duvidou do alerta, mas só com {pct} de confiança."
+        )
+
+    if parecer.veredito is Veredito.enfraquece and not _risco_alto(nivel_sugerido, pontos_afetados):
+        # Carga do operador (meta EEMUA 191: até 6 casos/h): contestação de baixo impacto fica só registrada.
+        return Encaminhamento(
+            StatusCaso.arquivado,
+            "Registrado sem operador: a revisão achou a evidência fraca, e o aviso seria de baixo impacto.",
         )
 
     if parecer.veredito in (Veredito.enfraquece, Veredito.pede_mais_prova):

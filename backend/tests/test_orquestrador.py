@@ -70,10 +70,11 @@ class AprFalso:
         ]
 
 
-def montar_orq(inv, crit, apr=None, agora=AGORA):
+def montar_orq(inv, crit, apr=None, agora=AGORA, **extras):
     s, normal, _ = cenario_buraco()  # Sentinela já alimentada com um buraco na 371
     repo, canal = Repositorio(), Canal()
     o = Orquestrador(
+        **extras,
         fonte=FonteReplay([]),
         sentinela=s,
         gerente=GerenciadorCasos(),
@@ -112,7 +113,7 @@ def test_baixo_risco_publica_aviso_sozinho():
     asyncio.run(o.tratar(caso))
     assert caso.status is StatusCaso.publicado
     avisos = repo.avisos_ativos(linha="371")
-    assert len(avisos) == 1 and avisos[0].aprovado_por.startswith("política automática")
+    assert len(avisos) == 1 and avisos[0].aprovado_por.startswith("publicação automática")
 
 
 def test_pede_mais_prova_faz_uma_volta_so():
@@ -194,3 +195,53 @@ def test_montar_sem_dados_devolve_none(tmp_path):
     estado = SimpleNamespace(relogio=None, repositorio=Repositorio(), eventos=Canal())
     cfg = SimpleNamespace(modo="ao_vivo", replay_inicio=None)
     assert montar(estado, cfg, pasta=tmp_path) is None
+
+
+class FonteUmaVez:
+    """Uma passagem no primeiro ciclo, depois nada (só para ligar o relógio do aquecimento)."""
+
+    def __init__(self, passagem):
+        self.lista = [passagem]
+
+    def novas_ate(self, agora):
+        lista, self.lista = self.lista, []
+        return lista
+
+
+def test_aquecimento_da_fonte_ao_vivo_segura_a_deteccao():
+    s, _, _ = cenario_buraco()
+    agora = [AGORA]
+    o, repo = montar_orq(InvFalso(), CritFalso([]), agora=None, aquecimento_min=1)
+    o.agora = lambda: agora[0]
+    o.fonte = FonteUmaVez(s.ultimas_do_veiculo("V0")[-1])
+    assert o.ciclo() == [] and repo.todos_os_casos() == []
+    assert "aquecendo" in o.fonte_estado.detalhe
+    agora[0] = AGORA + timedelta(minutes=1.5)
+    o.ciclo()
+    assert repo.todos_os_casos(), "depois do aquecimento a Sentinela avalia"
+    assert o.fonte_estado.detalhe.startswith("ativa")
+
+
+def test_sem_chave_alta_vai_ao_operador_sem_ia():
+    inv = InvFalso()
+    o, repo = montar_orq(inv, CritFalso([]), ia_ligada=False)
+    assert o.ciclo() == []
+    assert inv.chamadas == []
+    altas = [c for c in repo.todos_os_casos() if c.prioridade is Prioridade.alta]
+    assert all(c.status is StatusCaso.aguardando_operador and c.motivo_humano == orq.MOTIVO_SEM_IA for c in altas)
+
+
+def test_montar_ao_vivo_usa_relogio_real_e_ids_av(monkeypatch):
+    monkeypatch.setenv("SENTINELA_FONTE", "ao_vivo")
+    estado = SimpleNamespace(relogio=None, repositorio=Repositorio(), eventos=Canal())
+    cfg = SimpleNamespace(
+        fontes_ao_vivo=True,
+        investigador_model="openrouter:anthropic/falso",
+        critico_model="openrouter:openai/falso",
+        critico_fallback="openrouter:google/falso",
+        aprendiz_model="openrouter:anthropic/falso",
+    )
+    o = montar(estado, cfg)
+    assert o is not None and o.relogio_replay is None and o.aquecimento_min == orq.AQUECIMENTO_MIN
+    assert o.gerente.prefixo_id == "AV" and type(o.fonte).__name__ == "FonteAoVivo"
+    assert o.ferramentas is not None

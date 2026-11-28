@@ -14,8 +14,10 @@ Situação conferida às 14h30:
 - A API de frota caiu (DDoS): os casos rodam em **replay do 21/11**. O mapa e o passageiro seguem ao vivo pela reserva GTFS-RT. Isso precisa ficar claro na tela e no README.
 
 ### 🟢 Agora (não depende de ninguém)
-- [ ] **9 · Avisar o time sobre a `chave`** (Luiz: filtros e mapa; Daniel: README): `tipo:linha:destino:alvo`, em que alvo é o traçado (buraco), o par de veículos (comboio) ou o veículo (atraso). Não é `stop_id`.
-- [ ] **8 · Contestação:** decidir **aceitar como está**. O Crítico prefere "enfraquece" (0 `pede_mais_prova` em ~12 casos), e o caso vai ao operador como contestado. O orquestrador mantém o suporte a 1 volta. Não mexer no prompt.
+- [ ] **9 · `chave` dos casos:** mensagem ao time ✅ enviada. Falta:
+  - [x] Atualizar a `description` de `CasoResumo.chave` em `modelos.py` (só texto): hoje diz `tipo:linha:sentido:stop_id`; o certo é `tipo:linha:destino:alvo`, em que alvo é o traçado (buraco), o par de veículos (comboio) ou o veículo (atraso)
+  - [ ] README: citar o **id do caso**, não a chave
+- [x] **8 · Contestação:** ✅ aprovado **aceitar como está**. O Crítico não pede mais prova (0 `pede_mais_prova` em ~12 casos); a volta de contestação fica no código. Não mexer no prompt.
 - [ ] **1 · Merge `main` → `Tiago`** ✅ commitado e no GitHub (`950ca14`) · **falta o PR `Tiago → main`**
   - [x] `modelos.py`, mantendo **os dois lados** (só `Metricas` conflitou; o resto juntou sozinho):
     - Luiz: `Decisao.nivel`/`motivo`; `DecisaoEntrada.nivel`/`motivo` e **sem** `operador` (vem do login); `CasoResumo.progresso`; `Ponto.lat`/`lon`; `Metricas.aguardando_operador`/`casos_hoje_por_tipo`/`tempo_medio_etapa_ms`.
@@ -25,7 +27,16 @@ Situação conferida às 14h30:
   - [x] Backend: **87 testes passando**, ruff ok (precisou instalar `gtfs-realtime-bindings` local). Frontend: `npm ci` + typecheck + build ok.
   - [x] Commit do merge e push da `Tiago`
   - [x] Orquestrador commitado e no GitHub (`d2ffd22`)
-  - [ ] **Tiago:** commitar o agente do passageiro (`passageiro.py`, `test_passageiro.py` e o ajuste em `orquestrador.py`), push e PR `Tiago → main`, com aprovação do Luiz. **Sem isso, nada dos agentes está na `main` nem no deploy**
+  - [x] Agente do passageiro commitado (`64db15f`)
+  - [ ] **Merge `integra-agentes` (Luiz) → `Tiago`** · resolvido localmente, **falta o commit do merge (Tiago)**
+    - [x] 3 commits novos do Luiz (14h26–14h46): casos ao vivo sem mocks (`nucleo/passagens_ao_vivo.py`), Central com o estado da detecção, rótulos honestos, `Canal` seguro entre threads, `MOCK=false` por padrão (testes seguem com `MOCK=true`)
+    - [x] Conflitos: `modelos.py` e `requirements.txt` (triviais), `main.py` e **dois `orquestrador.py`**
+    - [x] Orquestrador juntado: fica o fluxo do Tiago (3 votos do Crítico, contestação, Aprendiz, recibos, tetos por ciclo/hora/paralelo) com o do Luiz por dentro: fonte ao vivo `FonteAoVivo`, aquecimento de 15 min, espera do GTFS, fonte "sentinela" em `/fontes` com o estado, ids `AV-`, sem chave → alta vai ao operador com o motivo, aviso automático via `publicar_automatico`. Leitura da frota numa thread (não trava a API)
+    - [x] Reserva: `SENTINELA_FONTE=replay` volta ao replay do 21/11 (relógio próprio em `relogio_replay`). Sem `FONTES_AO_VIVO`, replay
+    - [x] Dados: um só lugar, `backend/dados_historicos/` (o do Luiz, já no Dockerfile); `app/dados_replay/` removido (arquivos idênticos)
+    - [x] **109 testes passando** (+3: aquecimento, sem chave, montar ao vivo), ruff ok
+    - [x] Teste ao vivo de verdade (GPS real, sem chave, 7 min): GTFS carrega em ~2 min; depois ~1.600 ônibus (1.640 com traçado) e **7.419 passagens** em 6 min, aquecimento contando ("começa a detectar em 9 min"). Não esperei os 15 min para ver os primeiros casos `AV-`: conferir no deploy
+  - [ ] **Tiago:** commit do merge, push e PR `Tiago → main`, com aprovação do Luiz. **Sem isso, nada dos agentes está na `main` nem no deploy**
 
 ### 🟡 Adiantar agora, fechar depois do merge
 - [x] **2 + 3 · Orquestrador** (`backend/app/agentes/orquestrador.py`), ligado no `main.py` quando `MOCK=false`. 10 testes (`tests/test_orquestrador.py`); **97 no total**
@@ -40,7 +51,9 @@ Situação conferida às 14h30:
   - [x] Não precisou de `montar_caso_detalhe`: o `progresso` do Luiz é calculado dos `passos`; uso `repositorio.salvar_caso` e `eventos.publicar` reais
   - [x] Teste local com modelos reais (`MOCK=false`, 4 min, replay 21/11 a partir de 10h20 do Rio): 53 casos da Sentinela, 12 selecionados, 10 investigados, **6 no operador como "contestado"**, 3 arquivados pela política, 0 erros, **US$ 0,05** (≈ US$ 0,75/h). Cards: "Sentinela detectou → Investigador (N consultas) → Provas checadas → Crítico enfraquece → Encaminhado", com 4–10 recibos cada
   - [ ] Notado: o card conta "consultas" somando todos os passos do Investigador (inclui "pensou"/"resposta"); é do `progresso()` do Luiz, só cosmético
-  - [ ] Notado: quase todo caso investigado sai "enfraquece" → contestado. Bom para a rodada de triagem (o operador decide), mas a concordância vai depender do Daniel
+  - [x] Notado: quase todo caso investigado sai "enfraquece" → contestado (6 de 10; com o teto de 60/h daria ~36 casos/h no operador, contra a meta de ≤ 6/h da EEMUA 191 na central)
+  - [x] **Corrigido na política** (`politica.py`, `_risco_alto`): "enfraquece" de baixo impacto vira `arquivado` com motivo "Registrado sem operador…". Só vai ao operador como contestado o "enfraquece" com aviso **ativo** ou aviso genérico em **> 5 pontos**, e todo `pede_mais_prova`. Prompt do Crítico **não mexido**. 5 testes em `test_politica.py`; **113 no total**
+  - [ ] Rodar de novo o teste local real (`MOCK=false`, 4 min) para medir quantos casos/h chegam ao operador agora
 - [x] **6 · Relógio do replay**: com `MODO=replay` e `REPLAY_INICIO` num dia gravado (21/11), o orquestrador usa o relógio da central. Senão (ex.: `MODO=ao_vivo`, que é o padrão da `main` para mapa e passageiro ao vivo), usa um relógio de replay próprio a partir de `SENTINELA_REPLAY_INICIO` (padrão 2026-11-21T13:20Z), em `estado.orquestrador.relogio_replay`
   - [ ] ⏳ Luiz: com `MODO=ao_vivo`, mostrar na central o horário de `estado.orquestrador.relogio_replay.agora()` junto dos casos e o selo "replay de 21/11" (regra do desafio). Os `detectado_em` dos casos são de 21/11
   - [x] Dados do replay em `backend/app/dados_replay/` (3 arquivos, ~2,4 MB, não ignorados pelo git): entram na imagem pelo `COPY app`
@@ -88,7 +101,7 @@ Gêmeo do Marcos e o `NormalHistorico` dele · veículos sem traçado e GPS brut
 - [x] Mesma chave que volta em até 20 min reabre o MESMO caso (ação "reaberto"), sem caso novo. Replay 21/11: 401 → 306 casos (comboio 163→138, atraso 120→91, buraco 118→77). 20 min pega ~90% da redução possível (piso 297); 4 testes novos (80 no total)
 - [ ] ⏳ Trocar a fonte de passagens pelo gêmeo do Marcos (T9) quando existir, mantendo `novas_ate(agora)`
 - [ ] ⏳ Combinar com o Marcos: o `NormalHistorico` dele (T13) mantém `intervalo()`, `tempo_trecho()` e `proximo_ponto()`
-- [ ] Avisar o time sobre a `chave` (ver item 9 nos próximos passos)
+- [x] Avisar o time sobre a `chave` (mensagem enviada; o que falta está no item 9)
 
 ## 2. Adaptador de LLM (OpenRouter)
 
@@ -139,7 +152,7 @@ Em `backend/app/agentes/ferramentas.py`. Todas leem o estado da Sentinela, entã
 - [x] Estabilidade real com voto (mesmo dossiê, 3 rodadas): 863 confirma ×3; SV774 confirma ×3; 867 enfraquece, enfraquece, confirma. Antes do voto, 1 caso oscilava entre confirma e derruba
 - [ ] Custo do Crítico triplica (≈ US$ 0,001–0,002 → 0,003–0,006 por caso); o tempo fica igual (paralelo)
 - [x] Crítico também recebe `regras_do_manual` (`revisar(caso, regras_do_manual=...)`)
-- [ ] Volta de contestação: 0 `pede_mais_prova` em ~22 casos reais (inclui o teste do orquestrador). Ver item 8
+- [x] Volta de contestação: 0 `pede_mais_prova` em ~22 casos reais (inclui o teste do orquestrador). Item 8 aprovado: fica no código como está
 - [x] Limites no Investigador: 8 consultas, prazo de 75 s, timeout de 10 s por ferramenta
 - [x] Investigador aceita `contestacao=` (o furo do Crítico) para a segunda volta
 - [x] Quem chama Investigador → Crítico → política: o orquestrador (item 2 do plano novo)
@@ -172,5 +185,5 @@ Em `backend/app/agentes/ferramentas.py`. Todas leem o estado da Sentinela, entã
 
 ## Lembretes para o time
 
-- [ ] Marcos: CSVs de previsão (linha de base) ainda não estão no repositório. É a entrega obrigatória mais barata
+- [x] ~~Marcos: CSVs de previsão (linha de base) ainda não estão no repositório. É a entrega obrigatória mais barata~~ Desatualizado: os CSVs agora são **opcionais**. Não gastar tempo nessa frente
 - [ ] Validar o Previsor no 21/11 treinando com 07 e 14/11 (os exemplos são recortes do 21/11)
