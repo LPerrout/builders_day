@@ -181,10 +181,12 @@ class PassoAgente(BaseModel):
 
 class CasoResumo(BaseModel):
     id: str
-    chave: str = Field(description=(
+    chave: str = Field(
+        description=(
             "tipo:linha:destino:alvo — um caso por chave aberta. Alvo: o traçado (buraco), "
             "o par de veículos (comboio) ou o veículo (atraso). Não é stop_id."
-        ))
+        )
+    )
     tipo: TipoEvento
     prioridade: Prioridade
     status: StatusCaso
