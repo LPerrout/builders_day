@@ -10,6 +10,7 @@ import type {
   MapaLinha,
   MapaPonto,
   Metricas,
+  PainelMetricas,
   NivelAviso,
   Previsao,
   RegistroDecisao,
@@ -76,6 +77,7 @@ export const api = {
     }),
   decisoes: () => req<RegistroDecisao[]>("/decisoes", op),
   metricas: () => req<Metricas>("/metricas", op),
+  painel: (horas = 6) => req<PainelMetricas>(`/metricas/painel?horas=${horas}`, op),
   cidade: () => req<Cidade>("/cidade", op),
   mapaLinha: (linha: string, stop_id?: string | null) =>
     req<MapaLinha>(`/linhas/${encodeURIComponent(linha)}/mapa${stop_id ? `?stop_id=${encodeURIComponent(stop_id)}` : ""}`, op),

@@ -268,3 +268,35 @@ export interface EstadoFonte {
   ultima_falha: string | null;
   detalhe: string;
 }
+
+/** Foto da operação (uma por minuto): o mesmo formato vai para o Postgres e para a tela de métricas. */
+export interface FotoMetricas {
+  em: string;
+  casos_abertos: number;
+  aguardando_operador: number;
+  casos_para_operador_ultima_hora: number;
+  decisoes_total: number;
+  concordancia_ia_operador: number | null;
+  aceitas_sem_ajuste: number | null;
+  regras_ativas: number;
+  casos_detectados: number;
+  casos_investigados: number;
+  publicados_sozinhos: number;
+  custo_ia_usd: number;
+  onibus_ao_vivo?: number | null;
+  passagens?: number;
+}
+
+export interface PainelMetricas {
+  agora: string;
+  atual: FotoMetricas;
+  metricas: Metricas;
+  historico: FotoMetricas[];
+  status: Record<string, number>;
+  funil: Record<string, number>;
+  por_operador: { operador: string; decisoes: number; aceitou: number; ajustou: number; rejeitou: number; concordancia: number | null; mediana_ate_decisao_min: number | null }[];
+  por_agente: { agente: string; passos: number; tokens: number; custo_usd: number; ms_medio: number | null }[];
+  linhas: { linha: string; casos: number; publicados: number; tipos: Record<string, number> }[];
+  rejeicoes_recentes: { caso: string; linha: string; motivo: string | null; operador: string }[];
+  banco: { ligado: boolean; ok: boolean; erro: string | null; gravacoes: number };
+}

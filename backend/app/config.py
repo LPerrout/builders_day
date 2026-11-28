@@ -55,6 +55,9 @@ class Config:
     # Enquanto o núcleo (gêmeo, Sentinela, agentes) não estiver ligado, a API serve exemplos.
     mock: bool = field(default_factory=lambda: _bool("MOCK", False))
 
+    # PostgreSQL (Railway: plugin Postgres, variável DATABASE_URL). Sem ela, tudo fica só em memória.
+    database_url: str = field(default_factory=lambda: os.getenv("DATABASE_URL", "").strip())
+
     cors_origins: list[str] = field(default_factory=lambda: _lista("CORS_ORIGINS", "http://localhost:3000"))
 
     # Modelo de cada agente, via OpenRouter: "openrouter:<fornecedor>/<modelo>". Trocar é só mudar a variável.

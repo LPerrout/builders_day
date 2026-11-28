@@ -186,6 +186,21 @@ def get_metricas() -> Metricas:
     return estado.repositorio.metricas(estado.relogio.agora())
 
 
+@operador.get("/metricas/painel")
+def get_painel(horas: int = 6) -> dict:
+    """Tela de métricas do operador: foto atual, série no tempo, funil dos agentes, operadores, custo e linhas."""
+    from ..servicos.painel import extras_operacao, montar_painel
+
+    return montar_painel(
+        estado.repositorio,
+        estado.relogio.agora(),
+        estado.historico_metricas,
+        extras_operacao(estado),
+        estado.banco,
+        max(1, min(horas, 24)),
+    )
+
+
 @operador.get("/manual", response_model=list[RegraManual])
 def get_manual() -> list[RegraManual]:
     return estado.repositorio.manual()

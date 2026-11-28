@@ -48,4 +48,5 @@ export const ETAPA: Record<string, string> = {
   politica: "Regra de encaminhamento",
   operador: "Operador",
   aprendiz: "Aprendizado",
+  sistema: "Sistema",
 };

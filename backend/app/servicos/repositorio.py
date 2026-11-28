@@ -7,6 +7,7 @@ quem consome (API, agentes) não muda.
 from __future__ import annotations
 
 import threading
+from collections.abc import Callable
 from datetime import datetime, timedelta
 
 from ..dominio.modelos import (
@@ -75,12 +76,18 @@ class Repositorio:
         self._avisos: list[Aviso] = []
         self._regras: list[RegraManual] = []
         self._lock = threading.Lock()
+        self.ao_mudar: Callable[[], None] | None = None  # o banco (se houver) é avisado para gravar
+
+    def _mudou(self) -> None:
+        if self.ao_mudar is not None:
+            self.ao_mudar()
 
     # -------------------------------------------------------------- casos
 
     def salvar_caso(self, caso: CasoDetalhe) -> None:
         with self._lock:
             self._casos[caso.id] = caso
+        self._mudou()
 
     def listar_casos(self, status: StatusCaso | None = None) -> list[CasoResumo]:
         with self._lock:
@@ -106,6 +113,15 @@ class Repositorio:
     def todos_os_casos(self) -> list[CasoDetalhe]:
         with self._lock:
             return list(self._casos.values())
+
+    def maior_numero(self, prefixo: str) -> int:
+        """Maior número de caso já usado com este prefixo (a Sentinela continua dali depois de um reinício)."""
+        maior = 0
+        for c in self.todos_os_casos():
+            pre, _, num = c.id.partition("-")
+            if pre == prefixo and num.isdigit():
+                maior = max(maior, int(num))
+        return maior
 
     # -------------------------------------------------------------- decisão humana
 
@@ -166,7 +182,8 @@ class Repositorio:
                     resumo=f"{caso.decisao.operador} {entrada.decisao.value} · status {caso.status.value}",
                 )
             )
-            return caso, aviso
+        self._mudou()
+        return caso, aviso
 
     def publicar_automatico(self, caso: CasoDetalhe, agora: datetime) -> Aviso | None:
         """Aviso publicado pela política de risco (baixo impacto e confiança alta), sem operador."""
@@ -183,6 +200,7 @@ class Repositorio:
         )
         with self._lock:
             self._avisos.append(aviso)
+        self._mudou()
         return aviso
 
     # -------------------------------------------------------------- avisos e manual
@@ -191,6 +209,12 @@ class Repositorio:
         """Aviso publicado sem operador (a política de risco julgou de baixo risco). Fica registrado como os outros."""
         with self._lock:
             self._avisos.append(aviso)
+        self._mudou()
+
+    def todos_os_avisos(self) -> list[Aviso]:
+        """Na ordem de publicação (a lista só cresce)."""
+        with self._lock:
+            return list(self._avisos)
 
     def avisos_ativos(self, linha: str | None = None, stop_id: str | None = None) -> list[Aviso]:
         with self._lock:
@@ -204,6 +228,7 @@ class Repositorio:
     def salvar_regra(self, regra: RegraManual) -> None:
         with self._lock:
             self._regras.append(regra)
+        self._mudou()
 
     def manual(self) -> list[RegraManual]:
         with self._lock:

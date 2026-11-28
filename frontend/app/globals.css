@@ -396,3 +396,44 @@ a.botao { text-decoration: none; }
 .consulta select { font-size: 16px; min-height: 48px; }
 .estado-sentinela { margin: 8px 16px 0; padding: 8px 10px; border-radius: var(--raio-sm); background: var(--ok-suave); color: var(--texto); font-size: var(--t-xs); }
 .estado-sentinela.aquecendo { background: #fff8e6; }
+
+/* ---------- rolagem interna: listas que crescem com o tempo não esticam a página ---------- */
+.fila .lista-casos { max-height: min(68vh, 760px); overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.tabela-rolavel { max-height: 440px; overflow: auto; overscroll-behavior: contain; }
+.tabela-rolavel .historico thead th { position: sticky; top: 0; z-index: 1; background: var(--superficie); }
+.provas { max-height: 420px; overflow-y: auto; overscroll-behavior: contain; }
+.lista-simples { max-height: 320px; overflow-y: auto; }
+@media (max-width: 980px) {
+  .fila .lista-casos { max-height: 60vh; }
+}
+
+/* ---------- métricas ---------- */
+.metricas { display: grid; gap: 16px; }
+.metricas-cab { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.metricas-cab h1 { margin: 0 auto 0 0; }
+.metricas-cab .segmentos { margin: 0; }
+.subtitulo { font-size: var(--t-sm); margin: 12px 0 4px; }
+.grade-series { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.serie { margin: 0; padding: 14px 16px 10px; display: grid; gap: 6px; }
+.serie figcaption { display: grid; gap: 2px; }
+.serie .rotulo { color: var(--texto-2); font-size: var(--t-xs); font-weight: 700; }
+.serie .valor { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.serie svg { width: 100%; height: auto; display: block; touch-action: none; }
+.serie .eixo { stroke: var(--borda); stroke-width: 1; }
+.serie .traco-serie { fill: none; stroke: var(--marca); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.serie .meta-linha line { stroke: var(--texto-3); stroke-width: 1; stroke-dasharray: 3 3; }
+.serie .meta-linha text, .serie .tempo { fill: var(--texto-3); font-size: 9px; font-variant-numeric: tabular-nums; }
+.serie .cursor line { stroke: var(--texto-3); stroke-width: 1; }
+.serie .cursor circle { fill: var(--marca); stroke: var(--superficie); stroke-width: 2; }
+.serie-vazia { margin: 8px 0 4px; }
+.funil { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.funil li { display: grid; grid-template-columns: minmax(150px, 1.2fr) minmax(0, 2fr) 56px; align-items: center; gap: 10px; font-size: var(--t-sm); }
+.funil li b { text-align: right; }
+.funil-barra { height: 14px; background: var(--neutro-suave); border-radius: 4px; overflow: hidden; }
+.funil-barra i { display: block; height: 100%; background: var(--marca); border-radius: 0 4px 4px 0; }
+@media (max-width: 1200px) { .grade-series { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) {
+  .grade-series { grid-template-columns: minmax(0, 1fr); }
+  .funil li { grid-template-columns: minmax(0, 1fr) 48px; }
+  .funil-barra { grid-column: 1 / -1; grid-row: 2; }
+}

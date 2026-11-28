@@ -425,6 +425,10 @@ class GerenciadorCasos:
         self._encerrados: dict[str, tuple[CasoDetalhe, datetime]] = {}
         self._contador = 0
 
+    def continuar_de(self, numero: int) -> None:
+        """Depois de um reinício, segue a numeração dos casos já gravados no banco (sem repetir id)."""
+        self._contador = max(self._contador, numero)
+
     def _novo_id(self) -> str:
         self._contador += 1
         return f"{self.prefixo_id}-{self._contador:04d}"

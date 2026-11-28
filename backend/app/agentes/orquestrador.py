@@ -440,6 +440,7 @@ def montar(estado: Any, cfg: Any, pasta: Path | None = None) -> Orquestrador | N
     cliente = ClienteLLM()
     if not cliente.configurado:
         log.warning("OPENROUTER_API_KEY vazia: a Sentinela roda; casos de prioridade alta vão ao operador sem IA")
+    gerente.continuar_de(estado.repositorio.maior_numero(gerente.prefixo_id))  # casos recuperados do banco
     o = Orquestrador(
         fonte=fonte,
         sentinela=sentinela,
