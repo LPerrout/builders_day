@@ -24,7 +24,8 @@ Situação conferida às 14h30:
   - [x] `DecisaoEntrada` sem `operador`: nada quebrou. O Luiz já passa o operador do login para `registrar_decisao`, e `Decisao` continua com `operador`.
   - [x] Backend: **87 testes passando**, ruff ok (precisou instalar `gtfs-realtime-bindings` local). Frontend: `npm ci` + typecheck + build ok.
   - [x] Commit do merge e push da `Tiago`
-  - [ ] **Tiago:** commitar o orquestrador (ainda fora do git), push e PR `Tiago → main`, com aprovação do Luiz. **Sem isso, nada dos agentes está na `main` nem no deploy**
+  - [x] Orquestrador commitado e no GitHub (`d2ffd22`)
+  - [ ] **Tiago:** commitar o agente do passageiro (`passageiro.py`, `test_passageiro.py` e o ajuste em `orquestrador.py`), push e PR `Tiago → main`, com aprovação do Luiz. **Sem isso, nada dos agentes está na `main` nem no deploy**
 
 ### 🟡 Adiantar agora, fechar depois do merge
 - [x] **2 + 3 · Orquestrador** (`backend/app/agentes/orquestrador.py`), ligado no `main.py` quando `MOCK=false`. 10 testes (`tests/test_orquestrador.py`); **97 no total**
@@ -46,11 +47,13 @@ Situação conferida às 14h30:
 - [x] **4 · Gancho do Aprendiz**: o próprio laço confere a cada ciclo; com 3 decisões novas roda o Aprendiz em segundo plano, salva as regras e publica "manual". Não precisou mexer na rota do Luiz
 
 ### 🟢 Para o Marcos (até 15h15; é o primeiro a sair se atrasar)
-- [ ] **5 · `responder_passageiro(texto, lat=None, lon=None, historico=None) -> str`** para o bot do Telegram
-  - [ ] Usa `rodar_agente()` com o Haiku, sem cobrança de JSON (resposta em texto).
-  - [ ] Ferramentas: `buscar_linha` (`/linhas`), `pontos_da_linha` (lat/lon para achar o ponto mais próximo), `previsao` (`/previsao`), `avisos` (`/avisos`), `alternativas`. Chamar as funções internas direto, sem HTTP.
-  - [ ] Prompt: 2–3 frases; sempre faixa de chegada ("entre 14h52 e 14h56"); aviso aprovado primeiro; sem ponto → perguntar ou pedir a localização; sem dado → dizer isso.
-  - [ ] Teste: "o 483 tá vindo?", localização perto de um ponto da 629 e linha que não existe. Nenhuma resposta inventada.
+- [x] **5 · `responder_passageiro(texto, lat=None, lon=None, historico=None) -> str`** em `backend/app/agentes/passageiro.py` (ainda fora do git; o `orquestrador.py` passou a guardar as ferramentas em `o.ferramentas` para o passageiro usar `alternativas`)
+  - [x] `rodar_agente()` com o Haiku (`PASSAGEIRO_MODEL`, padrão = modelo do Investigador; reserva Gemini), resposta em texto, até 5 consultas e 30 s
+  - [x] Ferramentas: `buscar_linha` (número ou bairro, sem acento), `pontos_da_linha` (com localização, do mais próximo e com distância), `previsao` (faixa P10–P90 no horário do Rio, ex.: "14h52 e 14h56"), `avisos`, `alternativas` (só quando o orquestrador está ligado). Chama `estado.previsao` e `estado.repositorio` direto, sem HTTP
+  - [x] Prompt: 2–3 frases, aviso primeiro, faixa sempre, sem ponto → pede localização ou nome do ponto, sem dado → diz isso. Modelo fora do ar ou sem chave → mensagem honesta, nunca exceção para o bot
+  - [x] 9 testes (`tests/test_passageiro.py`): "o 483 tá vindo?", localização perto de ponto da 629, linha 999, histórico, modelo fora do ar e sem chave. 106 testes passando
+  - [x] Teste real com o Haiku (previsão falsa): 4 de 4 certas, ~5 s e US$ 0,0006 por resposta. Sem ponto pediu localização; com ponto deu aviso e depois a faixa; com localização achou o ponto certo; com a 999 disse que não encontrou
+  - [ ] ⏳ **Marcos:** no bot, `texto = await responder_passageiro(msg.text or "", lat, lon, historico)`, com o histórico como `[{"role": "user"|"assistant", "content": ...}]`, guardando as últimas 6 mensagens por chat
 
 ### 🔴 Bloqueado
 - [ ] **7 · `MOCK=false` no deploy (até 15h30)** ⏳ orquestrador + backend do Luiz no Railway + `OPENROUTER_API_KEY` no Railway. Conferir: logs do laço, casos avançando na central publicada e custo no OpenRouter depois de 10 min.

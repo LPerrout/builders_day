@@ -354,11 +354,12 @@ def montar(estado: Any, cfg: Any, pasta: Path | None = None) -> Orquestrador | N
     normal = NormalHistorico.aprender(ler_chegadas(a) for a in outros)
     rotulo = "sábados " + " e ".join(a.name.split("-")[-1][:2] + "/" + a.name.split("-")[-2] for a in outros)
     sentinela = Sentinela(normal, rotulo_normal=rotulo)
-    ferramentas = Ferramentas(sentinela, normal, agora=agora, repositorio=estado.repositorio).lista()
+    ferr = Ferramentas(sentinela, normal, agora=agora, repositorio=estado.repositorio)
+    ferramentas = ferr.lista()
     cliente = ClienteLLM()
     if not cliente.configurado:
         log.warning("OPENROUTER_API_KEY vazia: a Sentinela roda, mas os agentes vão falhar e os casos irão ao operador")
-    return Orquestrador(
+    o = Orquestrador(
         fonte=FonteReplay(ler_chegadas(alvo[0])),
         sentinela=sentinela,
         gerente=GerenciadorCasos(),
@@ -370,3 +371,5 @@ def montar(estado: Any, cfg: Any, pasta: Path | None = None) -> Orquestrador | N
         agora=agora,
         relogio_replay=relogio_replay,
     )
+    o.ferramentas = ferr  # o agente do passageiro reusa `alternativas`
+    return o
