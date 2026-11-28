@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { api, assinarEventos, ErroApi } from "@/lib/api";
 import { lerSessao } from "@/lib/sessao";
-import type { CasoDetalhe, CasoResumo, Cidade, Metricas } from "@/lib/tipos";
+import type { CasoDetalhe, CasoResumo, Cidade, EstadoFonte, Metricas } from "@/lib/tipos";
 
 /** Estado da Central: fila, caso aberto, indicadores e cidade. Sem sessão válida, manda para o login. */
 export function useCentral() {
@@ -16,6 +16,7 @@ export function useCentral() {
   const [caso, setCaso] = useState<CasoDetalhe | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [autorizado, setAutorizado] = useState(false);
+  const [sentinela, setSentinela] = useState<EstadoFonte | null>(null);
 
   const tratar = useCallback(
     (e: unknown, padrao: string) => {
@@ -47,10 +48,16 @@ export function useCentral() {
     }
     setAutorizado(true);
     recarregar();
-    const carregarCidade = () => api.cidade().then(setCidade).catch(() => undefined);
+    const carregarCidade = () => {
+      api.cidade().then(setCidade).catch(() => undefined);
+      api
+        .fontes()
+        .then((fs) => setSentinela(fs.find((f) => f.id === "sentinela") ?? null))
+        .catch(() => undefined);
+    };
     carregarCidade();
     const t1 = setInterval(recarregar, 10000);
-    const t2 = setInterval(carregarCidade, 60000);
+    const t2 = setInterval(carregarCidade, 30000);
     const parar = assinarEventos(() => recarregar());
     return () => {
       clearInterval(t1);
@@ -71,5 +78,5 @@ export function useCentral() {
     };
   }, [selecionado, casos, autorizado, tratar]);
 
-  return { autorizado, casos, metricas, cidade, selecionado, setSelecionado, caso, erro, recarregar };
+  return { autorizado, casos, metricas, cidade, sentinela, selecionado, setSelecionado, caso, erro, recarregar };
 }

@@ -27,7 +27,7 @@ Uma aplicação web com duas telas no mesmo deploy:
 
 1. Abra a Central: _(link)_ e entre com o usuário e a senha de demonstração.
 2. No topo, veja a cidade agora: ônibus com GPS ativo e chuva nos 33 pluviômetros do Alerta Rio (dados reais).
-3. Na fila, abra o caso **483 · Estação Penha – Norte**. O mapa mostra a linha 483 **ao vivo**: trajeto oficial, cada ônibus com direção e situação, e a chuva perto do ponto.
+3. Na fila (filtro "Aguardando você"), abra um caso. Os casos são detectados **agora**, nos ônibus reais. O mapa mostra a linha do caso ao vivo: trajeto oficial, cada ônibus com direção e situação, e a chuva perto do ponto.
 4. Leia "O que a IA encontrou", a "Revisão independente" e "Por que este caso precisa de você".
 5. Clique em **Editar texto**, ajuste o aviso e clique em **Publicar com este texto**. A decisão fica registrada no seu usuário.
 6. Clique em **Ver como o passageiro vê**: o aviso aparece no app em segundos.
@@ -103,7 +103,7 @@ cd frontend && npm install
 NEXT_PUBLIC_API_URL=http://localhost:8000 npm run dev    # http://localhost:3000
 ```
 
-Variáveis de ambiente: veja `.env.example`. Com `MOCK=true` a API serve **dados de exemplo** (ids `EX-*`) e as telas mostram uma faixa avisando. Nada de exemplo é apresentado como dado real.
+Variáveis de ambiente: veja `.env.example`. Rodando, tudo é dado real (`MOCK=false`). Para a IA investigar os casos, configure `OPENROUTER_API_KEY`. Logo após ligar, a detecção aquece por 15 min.
 
 ## O que veio pronto
 

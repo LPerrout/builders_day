@@ -23,7 +23,7 @@ O GPS dos ônibus entra, o sistema descobre sozinho o que saiu do planejado, uma
 8. **Passageiro vê.** O aviso aprovado aparece no app na hora (eventos ao vivo).
 9. **Aprendizado.** As decisões do operador viram regras escritas que a IA passa a considerar.
 
-Hoje os passos 3, 5 e 9 usam **dados de exemplo** (a tela mostra uma faixa amarela avisando). Os passos 6, 7 e 8 já funcionam de verdade.
+**Tudo roda sobre dados reais.** As passagens por ponto são calculadas a partir das posições ao vivo (projeção no traçado, como nas chegadas observadas da organização); a Sentinela do Tiago detecta buraco, comboio e atraso comparando com o normal aprendido em três sábados do acervo; Investigador e Crítico rodam via OpenRouter quando há `OPENROUTER_API_KEY`. Depois de ligar, a Sentinela aquece por 15 min antes de detectar. Casos de exemplo existem só nos testes automáticos.
 
 **Já é dado real, ao vivo:** o mapa da linha (trajeto do GTFS e ônibus do GTFS-RT da SMTR), a situação de cada ônibus, a chuva perto do caso (Alerta Rio) e a previsão de chegada do passageiro. As fontes e a validação estão em [FONTES_DE_DADOS.md](FONTES_DE_DADOS.md).
 
