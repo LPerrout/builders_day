@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ônibus ao vivo · Rio</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 system-ui, sans-serif; display: flex; height: 100vh; color: #1a1a1a; }
+  #painel { width: 320px; padding: 16px; overflow-y: auto; border-right: 1px solid #ddd; background: #fafafa; }
+  #mapa { flex: 1; }
+  h1 { font-size: 17px; margin: 0 0 12px; }
+  label { display: block; font-weight: 600; margin: 12px 0 4px; }
+  .linha { display: flex; gap: 6px; }
+  input { flex: 1; padding: 7px 8px; border: 1px solid #bbb; border-radius: 6px; font: inherit; }
+  button { padding: 7px 12px; border: 0; border-radius: 6px; background: #0b5cad; color: #fff; font: inherit; cursor: pointer; }
+  button.sec { background: #e4e4e4; color: #1a1a1a; }
+  #status { margin-top: 14px; padding: 10px; border-radius: 6px; background: #fff; border: 1px solid #ddd; min-height: 40px; }
+  #status.erro { border-color: #c0392b; color: #c0392b; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 8px 0 0; }
+  dt { color: #666; } dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .velho { color: #c0392b; font-weight: 600; }
+  .flag { display: inline-block; padding: 1px 8px; border-radius: 10px; font-weight: 600; font-size: 13px; }
+  .flag.parado { background: #fde2e1; color: #a61b1b; }
+  .flag.movimento { background: #dcf3e3; color: #17663a; }
+  .flag.indefinido { background: #ececec; color: #555; }
+  #lista { margin-top: 8px; max-height: 260px; overflow-y: auto; }
+  #lista div { padding: 5px 6px; border-bottom: 1px solid #eee; cursor: pointer; display: flex; justify-content: space-between; }
+  #lista div:hover { background: #eaf2fb; }
+  .nota { color: #666; font-size: 12px; margin-top: 14px; }
+  .opcao { font-weight: 400; display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div id="painel">
+  <h1>🚌 Ônibus ao vivo · Rio</h1>
+
+  <label for="veiculo">Código do veículo</label>
+  <div class="linha">
+    <input id="veiculo" placeholder="ex.: A2-002 ou B27001">
+    <button id="seguir">Seguir</button>
+  </div>
+
+  <label for="servico">Ou escolha pela linha</label>
+  <div class="linha">
+    <input id="servico" placeholder="ex.: 629, 006, SP759">
+    <button id="listar" class="sec">Listar</button>
+  </div>
+  <div id="lista"></div>
+
+  <label class="opcao"><input type="checkbox" id="centralizar" checked> Manter o ônibus centralizado</label>
+
+  <div id="status">Informe um veículo para começar.</div>
+
+  <p class="nota">Dados: API de frota da SMTR, Prefeitura do Rio. Atualiza a cada 15 s.
+  A posição pode chegar com atraso de alguns minutos em relação ao horário do veículo.</p>
+</div>
+<div id="mapa"></div>
+
+<script>
+const mapa = L.map("mapa").setView([-22.91, -43.35], 11);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19, attribution: "&copy; OpenStreetMap"
+}).addTo(mapa);
+
+const LARANJA = "#e65100";
+const camadaRota = L.layerGroup().addTo(mapa);   // traçado e pontos do GTFS planejado
+const camadaLinha = L.layerGroup().addTo(mapa);  // ônibus da linha, na busca por linha
+// Rastro: cada posição recebida vira um ponto pequeno, sem ligar um ao outro.
+// Fica numa camada própria, acima da rota (400) e abaixo das setas (600).
+mapa.createPane("rastro").style.zIndex = 450;
+const rastro = L.layerGroup().addTo(mapa);
+let marcador = null, alvo = null, timer = null, registros = new Map(), primeiraVez = true;
+let rotaCarregada = null, infoRota = null, terminais = [];
+
+const $ = id => document.getElementById(id);
+const horaRio = iso => new Date(iso).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo" });
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function status(html, erro = false) { $("status").innerHTML = html; $("status").className = erro ? "erro" : ""; }
+
+const AMARELO_VIVO = "#ffea00";
+
+// Seta amarela apontando na direção do ônibus (graus, 0 = norte, sentido horário).
+// O contorno escuro mantém a seta visível em cima da rota laranja.
+function svgSeta(direcao, tam) {
+  return `<svg width="${tam}" height="${tam}" viewBox="0 0 24 24"
+      style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(${direcao ?? 0}deg)">
+      <path d="M12 1.5 L21.5 21.5 L12 16.5 L2.5 21.5 Z" fill="${AMARELO_VIVO}" stroke="#1a1a1a"
+        stroke-width="2" stroke-linejoin="round"/>
+    </svg>`;
+}
+
+// Seta dos ônibus da busca por linha (26 px menos 20%).
+function iconeSeta(direcao) {
+  return L.divIcon({ className: "", iconSize: [21, 21], iconAnchor: [10.5, 10.5],
+    html: `<div style="position:relative;width:21px;height:21px">${svgSeta(direcao, 21)}</div>` });
+}
+
+// Rumo de a para b, em graus a partir do norte.
+function rumo(a, b) {
+  const r = Math.PI / 180, f1 = a.latitude * r, f2 = b.latitude * r, dl = (b.longitude - a.longitude) * r;
+  const y = Math.sin(dl) * Math.cos(f2), x = Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl);
+  return (Math.atan2(y, x) / r + 360) % 360;
+}
+
+// Direção do ônibus seguido: o rumo do rastro, quando ele andou o suficiente para isso ser confiável;
+// se não, a direção que o próprio veículo informa.
+function direcaoDoRastro(lista) {
+  const u = lista[lista.length - 1];
+  for (let i = lista.length - 2; i >= 0; i--) {
+    const d = L.latLng(lista[i].latitude, lista[i].longitude).distanceTo([u.latitude, u.longitude]);
+    if (d >= 15) return rumo(lista[i], u);
+    if (new Date(u.datetime) - new Date(lista[i].datetime) > 120000) break;
+  }
+  return u.direcao;
+}
+
+// Ônibus seguido: só a seta, no ponto exato do GPS (24 px menos 20%).
+function icone(direcao) {
+  return L.divIcon({ className: "", iconSize: [19, 19], iconAnchor: [9.5, 9.5],
+    html: `<div style="position:relative;width:19px;height:19px">${svgSeta(direcao, 19)}</div>` });
+}
+
+async function api(caminho) {
+  const r = await fetch(caminho);
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.erro || r.statusText);
+  return j;
+}
+
+// Desenha o traçado planejado. Usa o shape_id que o ônibus informa; se ele não vier
+// ou não existir no GTFS, desenha todos os traçados da linha, tracejados.
+async function desenharRota(shapeId, servico) {
+  const chave = shapeId || `servico:${servico}`;
+  if (chave === rotaCarregada || (!shapeId && !servico)) return;
+  let j;
+  try {
+    j = await api(`/api/rota?shape_id=${encodeURIComponent(shapeId || "")}&servico=${encodeURIComponent(servico || "")}`);
+  } catch (e) { infoRota = { erro: e.message }; return; } // tenta de novo na próxima atualização
+  rotaCarregada = chave;
+  camadaRota.clearLayers();
+  infoRota = j.tracados.length ? { origem: j.origem, ...j.tracados[0], n: j.tracados.length } : null;
+  terminais = pontosFinais(j.tracados);
+  const exato = j.origem === "shape_id";
+  for (const t of j.tracados) {
+    L.polyline(t.pontos, { color: LARANJA, weight: exato ? 8 : 6, opacity: exato ? 0.95 : 0.8, dashArray: exato ? null : "12 10" })
+      .bindTooltip(`${esc(t.servico)} → ${esc(t.destino)}`, { sticky: true }).addTo(camadaRota);
+    if (exato) for (const p of t.paradas)
+      L.circleMarker([p.lat, p.lon], { radius: 5, color: "#7a2a00", weight: 2, fillColor: "#fff", fillOpacity: 1 })
+        .bindTooltip(esc(p.nome)).addTo(camadaRota);
+  }
+}
+
+function textoRota() {
+  if (!infoRota) return "não encontrada no GTFS";
+  if (infoRota.erro) return `indisponível (${esc(infoRota.erro)})`;
+  if (infoRota.origem === "shape_id") return `${esc(infoRota.nome_linha)} → <b>${esc(infoRota.destino)}</b> · ${infoRota.paradas.length} pontos`;
+  return `${esc(infoRota.nome_linha)} · ${infoRota.n} traçados da linha (o ônibus não informou o traçado)`;
+}
+
+// Pontos finais dos traçados que não são circulares. Um traçado é circular quando começa e termina
+// no mesmo lugar (no GTFS do Rio, 41 dos 961 traçados, todos com as pontas a 0 m uma da outra).
+// Entram as duas pontas: ao chegar ao fim, o ônibus pode já informar o traçado da volta,
+// que começa ali mesmo.
+const CIRCULAR_ATE = 300; // metros entre a primeira e a última parada
+function pontosFinais(tracados) {
+  const vistos = new Map();
+  for (const t of tracados) {
+    const p = t.paradas;
+    if (p.length < 2) continue;
+    const a = p[0], b = p[p.length - 1];
+    if (L.latLng(a.lat, a.lon).distanceTo([b.lat, b.lon]) < CIRCULAR_ATE) continue;
+    for (const x of [a, b]) vistos.set(x.stop_id, x);
+  }
+  return [...vistos.values()];
+}
+
+// Exceção: ônibus no ponto final de uma linha não circular, parado há pelo menos 2 minutos,
+// recebe a flag de parado mesmo que tenha andado dentro da janela de 15 minutos.
+const RAIO_PONTO_FINAL = 200, PARADO_NO_FINAL = 2 * 60000;
+
+// Parado: nos últimos 15 minutos, toda posição ficou a menos de RAIO_PARADO metros da posição atual.
+// A margem absorve o ruído do GPS. Com menos de 10 minutos de dados na janela, não dá para afirmar.
+const JANELA_PARADO = 15 * 60000, COBERTURA_MIN = 10 * 60000, RAIO_PARADO = 100;
+
+function situacao(lista, agoraIso, terminais, sentido) {
+  const u = lista[lista.length - 1];
+  const dist = r => L.latLng(r.latitude, r.longitude).distanceTo([u.latitude, u.longitude]);
+  // desde quando o ônibus está a menos de RAIO_PARADO da posição atual
+  let i = lista.length - 1;
+  while (i > 0 && dist(lista[i - 1]) < RAIO_PARADO) i--;
+  const paradoMs = new Date(u.datetime) - new Date(lista[i].datetime);
+  const paradoTxt = `${i === 0 ? "há pelo menos" : "há"} ${Math.round(paradoMs / 60000)} min`;
+
+  if (sentido !== "circular" && paradoMs >= PARADO_NO_FINAL) {
+    const perto = terminais
+      .map(t => ({ t, d: L.latLng(t.lat, t.lon).distanceTo([u.latitude, u.longitude]) }))
+      .sort((a, b) => a.d - b.d)[0];
+    if (perto && perto.d <= RAIO_PONTO_FINAL)
+      return { classe: "parado", texto: "Parado no ponto final",
+        detalhe: `${perto.t.nome} (a ${Math.round(perto.d)} m), ${paradoTxt}` };
+  }
+
+  const fim = new Date(agoraIso).getTime();
+  const janela = lista.filter(r => fim - new Date(r.datetime) <= JANELA_PARADO);
+  const cobertura = janela.length ? new Date(u.datetime) - new Date(janela[0].datetime) : 0;
+  if (janela.length < 2 || cobertura < COBERTURA_MIN)
+    return { classe: "indefinido", texto: "Sem dados suficientes",
+      detalhe: `posições cobrem ${Math.round(cobertura / 60000)} de 15 min` };
+  const maior = Math.max(...janela.map(dist));
+  if (maior >= RAIO_PARADO)
+    return { classe: "movimento", texto: "Em movimento",
+      detalhe: `afastou-se até ${maior < 1000 ? Math.round(maior) + " m" : (maior / 1000).toFixed(1) + " km"} da posição atual em 15 min` };
+  return { classe: "parado", texto: "Parado", detalhe: `${paradoTxt}, num raio de ${RAIO_PARADO} m` };
+}
+
+async function atualizar() {
+  if (!alvo) return;
+  try {
+    // na primeira consulta traz 15 minutos de rastro; depois só os 2 minutos mais recentes
+    const j = await api(`/api/posicoes?id_veiculo=${encodeURIComponent(alvo)}&minutos=${primeiraVez ? 15 : 2}`);
+    if (j.id_veiculo !== alvo) return; // o usuário trocou de veículo durante a consulta
+    for (const r of j.registros) registros.set(`${r.datetime}|${r.latitude}|${r.longitude}`, r);
+    const lista = [...registros.values()].sort((a, b) => a.datetime.localeCompare(b.datetime));
+    if (!lista.length) {
+      status(`Sem posições de <b>${esc(alvo)}</b> nos últimos ${primeiraVez ? 15 : 2} minutos.
+        Confira o código, ou o veículo pode estar desligado ou sem sinal.`, true);
+      return;
+    }
+    primeiraVez = false;
+    const u = lista[lista.length - 1];
+    rastro.clearLayers();
+    for (const r of lista.slice(0, -1)) // a última posição já é a seta do ônibus
+      L.circleMarker([r.latitude, r.longitude], { pane: "rastro", radius: 3.75, color: "#1a1a1a", weight: 1.5,
+        fillColor: AMARELO_VIVO, fillOpacity: 1, interactive: false }).addTo(rastro);
+    const pos = [u.latitude, u.longitude];
+    const dir = direcaoDoRastro(lista);
+    if (!marcador) marcador = L.marker(pos, { icon: icone(dir), zIndexOffset: 1000 }).addTo(mapa);
+    else { marcador.setLatLng(pos); marcador.setIcon(icone(dir)); }
+    marcador.bindTooltip(`${esc(u.id_veiculo)} · linha ${esc(u.servico || "?")}`);
+    if ($("centralizar").checked) mapa.setView(pos, Math.max(mapa.getZoom(), 15));
+    // o último registro com shape_id diz qual traçado o ônibus está fazendo agora
+    const comShape = [...lista].reverse().find(r => r.shape_id);
+    await desenharRota(comShape?.shape_id, u.servico);
+    if (alvo !== u.id_veiculo) return;
+
+    const idade = Math.round((new Date(j.agora_utc) - new Date(u.datetime)) / 1000);
+    const idadeTxt = idade < 60 ? `${idade} s` : `${Math.floor(idade / 60)} min ${idade % 60} s`;
+    const sit = situacao(lista, j.agora_utc, terminais, u.sentido);
+    status(`<b>${esc(u.id_veiculo)}</b>
+      <dl>
+        <dt>Situação</dt><dd><span class="flag ${sit.classe}">${sit.texto}</span><br>
+          <span class="nota" style="margin:0">${esc(sit.detalhe)}</span></dd>
+        <dt>Linha</dt><dd>${esc(u.servico || "não informada")}</dd>
+        <dt>Rota</dt><dd>${textoRota()}</dd>
+        <dt>Sentido</dt><dd>${esc(u.sentido || "não informado")}</dd>
+        <dt>Velocidade</dt><dd>${u.velocidade == null ? "não informada" : esc(u.velocidade) + " km/h (provável)"}</dd>
+        <dt>Posição às</dt><dd>${horaRio(u.datetime)}</dd>
+        <dt>Há</dt><dd class="${idade > 180 ? "velho" : ""}">${idadeTxt}</dd>
+        <dt>Pontos no rastro</dt><dd>${lista.length}</dd>
+        <dt>Atualizado</dt><dd>${horaRio(j.agora_utc)}</dd>
+      </dl>
+      ${j.fornecedores_pendentes.length ? `<p class="nota">Fornecedores com dado incompleto: ${esc(j.fornecedores_pendentes.join(", "))}</p>` : ""}`);
+  } catch (e) {
+    status(`Erro: ${esc(e.message)}. Tentando de novo em 15 s.`, true);
+  }
+}
+
+function seguir(id) {
+  id = id.trim();
+  if (!id) return;
+  alvo = id; $("veiculo").value = id;
+  registros = new Map(); primeiraVez = true; rastro.clearLayers();
+  camadaRota.clearLayers(); rotaCarregada = null; infoRota = null; terminais = [];
+  if (marcador) { marcador.remove(); marcador = null; }
+  status(`Buscando <b>${esc(id)}</b>…`);
+  clearInterval(timer);
+  atualizar();
+  timer = setInterval(atualizar, 15000);
+  history.replaceState(null, "", `?veiculo=${encodeURIComponent(id)}`);
+}
+
+async function listar() {
+  const s = $("servico").value.trim();
+  if (!s) return;
+  clearInterval(timer); alvo = null; rastro.clearLayers();  // para de seguir o ônibus anterior
+  if (marcador) { marcador.remove(); marcador = null; }
+  status("Escolha um ônibus na lista ou no mapa.");
+  $("lista").innerHTML = "Buscando…";
+  camadaLinha.clearLayers();
+  try {
+    const j = await api(`/api/veiculos?servico=${encodeURIComponent(s)}`);
+    if (!j.veiculos.length) { $("lista").innerHTML = `Nenhum veículo da linha ${esc(s)} nos últimos 3 minutos.`; return; }
+    $("lista").innerHTML = "";
+    for (const v of j.veiculos) {
+      const d = document.createElement("div");
+      d.innerHTML = `<span><b>${esc(v.id_veiculo)}</b> ${esc(v.sentido || "")}</span><span>${horaRio(v.datetime)}</span>`;
+      d.onclick = () => { camadaLinha.clearLayers(); seguir(v.id_veiculo); };
+      $("lista").appendChild(d);
+      L.marker([v.latitude, v.longitude], { icon: iconeSeta(v.direcao), zIndexOffset: 500 })
+        .bindTooltip(v.id_veiculo).on("click", () => { camadaLinha.clearLayers(); seguir(v.id_veiculo); })
+        .addTo(camadaLinha);
+    }
+    mapa.fitBounds(L.featureGroup(camadaLinha.getLayers()).getBounds().pad(0.2));
+    rotaCarregada = null; infoRota = null; terminais = [];
+    await desenharRota(null, s); // traçados da linha inteira, por trás dos ônibus
+  } catch (e) {
+    $("lista").innerHTML = `Erro: ${esc(e.message)}`;
+  }
+}
+
+$("seguir").onclick = () => seguir($("veiculo").value);
+$("veiculo").onkeydown = e => { if (e.key === "Enter") seguir($("veiculo").value); };
+$("listar").onclick = listar;
+$("servico").onkeydown = e => { if (e.key === "Enter") listar(); };
+
+const inicial = new URLSearchParams(location.search).get("veiculo");
+if (inicial) seguir(inicial);
+</script>
+</body>
+</html>
